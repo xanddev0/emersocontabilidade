@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Parâmetros do formulário — Emerson Contabilidade</title>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="shared.css">
+  <link rel="stylesheet" href="clientes.css">
+  <style>
+    .param-list { display: flex; flex-direction: column; gap: 10px; max-width: 640px; }
+    .param-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 14px 18px; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+    .param-row.inativo { opacity: 0.55; }
+    .param-nome { font-weight: 600; font-family: 'Outfit', sans-serif; }
+    .param-meta { font-size: 12px; color: var(--ink3); margin-top: 4px; }
+    .param-acoes { display: flex; gap: 8px; flex-shrink: 0; }
+    .btn-sm {
+      padding: 6px 12px; font-size: 12px; border-radius: 8px; cursor: pointer;
+      font-family: inherit; border: 1px solid var(--border2); background: var(--surface2);
+      color: var(--ink);
+    }
+    .btn-sm.danger { border-color: rgba(217,32,32,.4); color: var(--red-hi); }
+    .btn-sm.ok { border-color: rgba(31,175,73,.4); color: var(--green-hi); }
+    .hint-box {
+      max-width: 640px; margin-bottom: 24px; padding: 14px 18px;
+      background: rgba(30,80,200,.08); border: 1px solid var(--border); border-radius: 12px;
+      font-size: 13px; color: var(--ink2); line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+
+  <aside class="sidebar">
+    <div class="logo"><div class="logo-dot"></div> Despesas</div>
+    <a class="nav-item" href="painel.html"><span class="nav-icon">◫</span> Painel</a>
+    <a class="nav-item" href="clientes.html"><span class="nav-icon">◉</span> Clientes</a>
+    <a class="nav-item active" href="parametros.html"><span class="nav-icon">◇</span> Parâmetros</a>
+    <a class="nav-item" href="#" onclick="sair(); return false;" style="margin-top:auto"><span class="nav-icon">→</span> Sair</a>
+  </aside>
+
+  <main class="main">
+    <div class="header">
+      <div>
+        <h1 class="page-title">Parâmetros do formulário</h1>
+        <p class="page-sub" style="margin-top:6px;color:var(--ink2);font-size:14px;">
+          Campos extras em valor (R$) aparecem para todos os clientes no formulário de despesas.
+        </p>
+      </div>
+    </div>
+
+    <div class="hint-box">
+      Os campos fixos (energia, água, internet, etc.) continuam iguais para todos.
+      Aqui você só adiciona <strong>novas linhas de despesa</strong> com nome definido por você — seguras porque só o admin altera a lista e cada cliente continua isolado pelo token.
+    </div>
+
+    <div class="header" style="margin-bottom:16px">
+      <h2 style="font-size:16px;font-family:'Outfit',sans-serif;">Novo parâmetro</h2>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;max-width:640px;margin-bottom:28px">
+      <input type="text" id="inp-novo" placeholder="Ex: Marketing, Combustível corporativo..."
+        style="flex:1;min-width:200px;padding:12px 14px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--ink);font-family:inherit">
+      <button class="btn-primary" onclick="adicionar()">Adicionar</button>
+    </div>
+
+    <div id="lista" class="param-list"><div class="loading">Carregando...</div></div>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="config.js"></script>
+  <script>
+    const API = (window.API_BASE_URL || 'http://127.0.0.1:8000/api').replace(/\/$/, '');
+
+    function verificarAuth() {
+      if (!sessionStorage.getItem('admin_token')) window.location.href = 'login.html';
+    }
+    function sair() {
+      sessionStorage.removeItem('admin_token');
+      sessionStorage.removeItem('ec_cliente_token');
+      window.location.href = 'login.html';
+    }
+
+    async function apiFetch(path, options = {}) {
+      const token = sessionStorage.getItem('admin_token');
+      const headers = { ...(options.headers || {}) };
+      if (token) headers['Authorization'] = 'Bearer ' + token;
+      if (options.body && typeof options.body === 'string' && !headers['Content-Type']) {
+        headers['Content-Type'] = 'application/json';
+      }
+      const res = await fetch(API + path, { ...options, headers });
+      if (res.status === 401) {
+        sessionStorage.removeItem('admin_token');
+        window.location.href = 'login.html';
+        throw new Error('401');
+      }
+      return res;
+    }
+
+    function escapar(str) {
+      return String(str)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#x27;');
+    }
+
+    function toast(msg, tipo = '') {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.className = `toast ${tipo} show`;
+      setTimeout(() => el.className = 'toast', 2800);
+    }
+
+    async function carregar() {
+      verificarAuth();
+      const box = document.getElementById('lista');
+      box.innerHTML = '<div class="loading">Carregando...</div>';
+      try {
+        const res = await apiFetch('/admin/parametros');
+        const itens = await res.json();
+        if (!itens.length) {
+          box.innerHTML = '<div class="empty">Nenhum parâmetro extra cadastrado.</div>';
+          return;
+        }
+        box.innerHTML = '';
+        itens.forEach(p => {
+          const ativo = p.ativo === 1;
+          const row = document.createElement('div');
+          row.className = 'param-row' + (ativo ? '' : ' inativo');
+          row.innerHTML = `
+            <div>
+              <div class="param-nome">${escapar(p.nome)}</div>
+              <div class="param-meta">Ordem ${escapar(String(p.ordem))} · ${ativo ? 'Ativo' : 'Desativado'}</div>
+            </div>
+            <div class="param-acoes"></div>`;
+          const acoes = row.querySelector('.param-acoes');
+          if (ativo) {
+            const b = document.createElement('button');
+            b.className = 'btn-sm danger';
+            b.textContent = 'Desativar';
+            b.addEventListener('click', () => desativar(p.id));
+            acoes.appendChild(b);
+          } else {
+            const b = document.createElement('button');
+            b.className = 'btn-sm ok';
+            b.textContent = 'Reativar';
+            b.addEventListener('click', () => reativar(p.id));
+            acoes.appendChild(b);
+          }
+          box.appendChild(row);
+        });
+      } catch {
+        box.innerHTML = '<div class="empty">Erro ao carregar.</div>';
+      }
+    }
+
+    async function adicionar() {
+      const nome = document.getElementById('inp-novo').value.trim();
+      if (nome.length < 2) { toast('Nome muito curto', 'err'); return; }
+      try {
+        const res = await apiFetch('/admin/parametros', {
+          method: 'POST',
+          body: JSON.stringify({ nome })
+        });
+        if (!res.ok) {
+          const j = await res.json().catch(() => ({}));
+          throw new Error(j.detail || 'Erro');
+        }
+        document.getElementById('inp-novo').value = '';
+        toast('Parâmetro adicionado', 'ok');
+        carregar();
+      } catch (e) {
+        toast(e.message || 'Erro ao adicionar', 'err');
+      }
+    }
+
+    async function desativar(id) {
+      try {
+        await apiFetch(`/admin/parametros/${id}/desativar`, { method: 'PATCH' });
+        toast('Desativado', 'ok');
+        carregar();
+      } catch { toast('Erro', 'err'); }
+    }
+
+    async function reativar(id) {
+      try {
+        await apiFetch(`/admin/parametros/${id}/reativar`, { method: 'PATCH' });
+        toast('Reativado', 'ok');
+        carregar();
+      } catch { toast('Erro', 'err'); }
+    }
+
+    document.getElementById('inp-novo').addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); adicionar(); }
+    });
+
+    carregar();
+  </script>
+</body>
+</html>

@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Clientes — Emerson Contabilidade</title>
+
+  <!-- Fontes: Outfit (display/títulos) + Plus Jakarta Sans (corpo) -->
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+  <!-- CSS compartilhado: variáveis, sidebar, nav, modal, botões, toast -->
+  <link rel="stylesheet" href="shared.css">
+
+  <!-- CSS específico desta página: grid de clientes, cards, link-box -->
+  <link rel="stylesheet" href="clientes.css">
+
+</head>
+<body>
+
+  <!-- ========================================================
+       SIDEBAR — navegação lateral fixa
+       ======================================================== -->
+  <aside class="sidebar">
+    <!-- Logo / nome do sistema -->
+    <div class="logo"><div class="logo-dot"></div> Despesas</div>
+
+    <!-- Link: Painel -->
+    <a class="nav-item" href="painel.html"><span class="nav-icon">◫</span> Painel</a>
+
+    <!-- Link: Clientes (ativo nesta página) -->
+    <a class="nav-item active" href="clientes.html"><span class="nav-icon">◉</span> Clientes</a>
+    <a class="nav-item" href="parametros.html"><span class="nav-icon">◇</span> Parâmetros</a>
+    <a class="nav-item" href="#" onclick="sair(); return false;" style="margin-top:auto"><span class="nav-icon">→</span> Sair</a>
+  </aside>
+
+  <!-- ========================================================
+       CONTEÚDO PRINCIPAL
+       ======================================================== -->
+  <main class="main">
+
+    <!-- Cabeçalho da página com título e botão de ação -->
+    <div class="header">
+      <h1 class="page-title">Clientes</h1>
+      <button class="btn-primary" onclick="abrirModal()">+ Novo cliente</button>
+    </div>
+
+    <!-- Grid dinâmico — preenchido via JS pela função carregar() -->
+    <div class="grid-clientes" id="grid"></div>
+
+  </main>
+
+  <!-- ========================================================
+       MODAL — cadastro de novo cliente
+       Fecha ao clicar no overlay (fecharSeOverlay)
+       ======================================================== -->
+  <div class="modal-overlay" id="modal" onclick="fecharSeOverlay(event)">
+    <div class="modal">
+      <div class="modal-title">Novo cliente</div>
+
+      <!-- Campo: nome do cliente -->
+      <div class="form-group">
+        <label>Nome</label>
+        <input type="text" id="inp-nome" placeholder="Ex: João Silva">
+      </div>
+
+      <!-- Campo: e-mail do cliente -->
+      <div class="form-group">
+        <label>Email</label>
+        <input type="email" id="inp-email" placeholder="joao@email.com">
+      </div>
+
+      <!-- Campo: dia do mês para envio -->
+      <div class="form-group">
+        <label>Prazo de envio (dia do mês)</label>
+        <input type="number" id="inp-prazo" value="10" min="1" max="28">
+      </div>
+
+      <!-- Campo: telefone -->
+      <div class="form-group">
+        <label>Telefone</label>
+        <input type="tel" id="inp-telefone" placeholder="(11) 99999-9999">
+      </div>
+
+      <!-- Campo: endereço -->
+      <div class="form-group">
+        <label>Endereço</label>
+        <input type="text" id="inp-endereco" placeholder="Rua Exemplo, 123 - Bairro">
+      </div>
+
+      <!-- Campo: nome da empresa -->
+      <div class="form-group">
+        <label>Nome da empresa</label>
+        <input type="text" id="inp-empresa" placeholder="Ex: Silva Ltda">
+      </div>
+
+      <!-- Campo: localidade -->
+      <div class="form-group">
+        <label>Localidade/Cidade</label>
+        <input type="text" id="inp-localidade" placeholder="Ex: São Paulo, SP">
+      </div>
+
+      <!-- Ações do modal -->
+      <div class="modal-actions">
+        <button class="btn-cancel" onclick="fecharModal()">Cancelar</button>
+        <button class="btn-primary" style="flex:1" onclick="cadastrar()">Cadastrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast de notificação (sucesso/erro) -->
+  <div class="toast" id="toast"></div>
+
+  <!-- MODAL DETALHES DO CLIENTE — popup ao clicar no card -->
+  <div class="modal-overlay" id="modal-detalhes" onclick="fecharDetalhes(event)">
+    <div class="modal modal-detalhes">
+      <div class="modal-title" id="detalhes-titulo"></div>
+      <div id="detalhes-body"></div>
+      <button class="btn-primary" onclick="fecharDetalhes()" style="width:100%;margin-top:20px">Fechar</button>
+    </div>
+  </div>
+
+  <!-- ========================================================
+       JAVASCRIPT — lógica da página
+       ======================================================== -->
+  <script src="config.js"></script>
+  <script>
+    const API = (window.API_BASE_URL || 'http://127.0.0.1:8000/api').replace(/\/$/, '');
+
+    function verificarAuth() {
+      if (!sessionStorage.getItem('admin_token')) {
+        window.location.href = 'login.html';
+      }
+    }
+
+    function sair() {
+      sessionStorage.removeItem('admin_token');
+      sessionStorage.removeItem('ec_cliente_token');
+      window.location.href = 'login.html';
+    }
+
+    async function apiFetch(path, options = {}) {
+      const token = sessionStorage.getItem('admin_token');
+      const headers = { ...(options.headers || {}) };
+      if (token) headers['Authorization'] = 'Bearer ' + token;
+      if (options.body && typeof options.body === 'string' && !headers['Content-Type']) {
+        headers['Content-Type'] = 'application/json';
+      }
+      const res = await fetch(API + path, { ...options, headers });
+      if (res.status === 401) {
+        sessionStorage.removeItem('admin_token');
+        window.location.href = 'login.html';
+        throw new Error('401');
+      }
+      return res;
+    }
+
+    const FORM_URL = `${location.href.replace('clientes.html','formulario.html')}`;
+
+    // ── SEGURANÇA: escapa caracteres especiais para evitar XSS ──
+    function escapar(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#x27;');
+    }
+
+    async function carregar() {
+      verificarAuth();
+      const grid = document.getElementById('grid');
+      grid.innerHTML = '';
+
+      try {
+        const res = await apiFetch('/clientes');
+        const clientes = await res.json();
+
+        if (!clientes.length) {
+          grid.innerHTML = '<div class="empty">Nenhum cliente cadastrado ainda.<br>Clique em "+ Novo cliente" para começar.</div>';
+          return;
+        }
+
+        for (const cl of clientes) {
+          const link = `${FORM_URL}?token=${escapar(cl.token_acesso)}`;
+          const inicial = escapar(cl.nome.trim()[0].toUpperCase());
+          const card = document.createElement('div');
+          card.className = 'cliente-card';
+          card.dataset.clienteId = cl.id; // for details
+
+          // ── Monta o card via DOM (evita XSS por innerHTML com dados da API) ──
+          card.innerHTML = `
+            <div class="cliente-avatar" onclick="mostrarDetalhes(${cl.id})">${inicial}</div>
+            <div class="cliente-nome" onclick="mostrarDetalhes(${cl.id})">${escapar(cl.nome)}</div>
+            <div class="cliente-email">${escapar(cl.email)}</div>
+            <div class="link-box" title="Clique para copiar">
+              <span>${escapar(link)}</span>
+              <span>⎘</span>
+            </div>
+            <div class="cliente-meta">
+              Prazo: dia ${escapar(String(cl.dia_prazo))} &nbsp;·&nbsp; Cadastrado em ${new Date(cl.criado_em).toLocaleDateString('pt-BR')}
+              ${cl.empresa ? `&nbsp;·&nbsp; ${escapar(cl.empresa)}` : ''}
+              ${cl.localidade ? `&nbsp;·&nbsp; ${escapar(cl.localidade)}` : ''}
+            </div>
+            <button class="btn-deletar">Remover cliente</button>
+          `;
+
+          // ── Eventos via addEventListener (nunca inline com dados da API) ──
+          card.querySelector('.link-box').addEventListener('click', function() {
+            copiarLink(link, this);
+          });
+          card.querySelector('.btn-deletar').addEventListener('click', function() {
+            deletar(cl.id, cl.nome);
+          });
+          // Click card header for details
+          card.querySelector('.cliente-avatar, .cliente-nome').addEventListener('click', () => mostrarDetalhes(cl.id));
+          grid.appendChild(card);
+        }
+      } catch {
+        toast('Erro ao carregar clientes', 'err');
+      }
+    }
+
+    function copiarLink(link, el) {
+      navigator.clipboard.writeText(link).then(() => {
+        toast('Link copiado!', 'ok');
+      });
+    }
+
+    async function cadastrar() {
+      const nome = document.getElementById('inp-nome').value.trim();
+      const email = document.getElementById('inp-email').value.trim();
+      const telefone = document.getElementById('inp-telefone').value.trim();
+      const endereco = document.getElementById('inp-endereco').value.trim();
+      const empresa = document.getElementById('inp-empresa').value.trim();
+      const localidade = document.getElementById('inp-localidade').value.trim();
+      const prazo = parseInt(document.getElementById('inp-prazo').value);
+
+      if (!nome || !email) { toast('Nome e email são obrigatórios', 'err'); return; }
+
+      try {
+        const res = await apiFetch('/clientes', {
+          method: 'POST',
+          body: JSON.stringify({ nome, email, telefone, endereco, empresa, localidade, dia_prazo: prazo })
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          const msg = typeof err.detail === 'string'
+            ? err.detail
+            : Array.isArray(err.detail)
+              ? err.detail.map(d => d.msg || JSON.stringify(d)).join('; ')
+              : 'Erro ao cadastrar';
+          throw new Error(msg);
+        }
+        fecharModal();
+        toast('Cliente cadastrado!', 'ok');
+        carregar();
+      } catch(e) {
+        toast(e.message || 'Erro ao cadastrar', 'err');
+      }
+    }
+
+    // ── Funções para modal de detalhes ──
+    async function mostrarDetalhes(clienteId) {
+      try {
+        const res = await apiFetch(`/clientes/${clienteId}`);
+        const cl = await res.json();
+        document.getElementById('detalhes-titulo').textContent = cl.nome;
+        document.getElementById('detalhes-body').innerHTML = `
+          <div><strong>Email:</strong> ${escapar(cl.email)}</div>
+          ${cl.telefone ? `<div><strong>Telefone:</strong> ${escapar(cl.telefone)}</div>` : ''}
+          ${cl.endereco ? `<div><strong>Endereço:</strong> ${escapar(cl.endereco)}</div>` : ''}
+          ${cl.empresa ? `<div><strong>Empresa:</strong> ${escapar(cl.empresa)}</div>` : ''}
+          ${cl.localidade ? `<div><strong>Localidade:</strong> ${escapar(cl.localidade)}</div>` : ''}
+          <div><strong>Prazo:</strong> dia ${cl.dia_prazo}</div>
+          <div><strong>Criado em:</strong> ${new Date(cl.criado_em).toLocaleDateString('pt-BR')}</div>
+          <div style="margin-top:16px;padding:12px;background:#1a2d5a;border-radius:8px;font-size:11px;">
+            <strong>Código de acesso:</strong> <code>${escapar(cl.token_acesso)}</code><br>
+            <small>Link completo: <span id="link-completo" style="word-break:break-all;">${escapar(FORM_URL + '?token=' + cl.token_acesso)}</span></small>
+            <button onclick="copiarToken('${escapar(cl.token_acesso)}')" style="margin-top:6px;padding:4px 12px;font-size:11px;background:var(--red-dim);color:var(--red);border:none;border-radius:4px;cursor:pointer;">📋 Copiar token</button>
+          </div>
+        `;
+        document.getElementById('modal-detalhes').classList.add('open');
+      } catch {
+        toast('Erro ao carregar detalhes', 'err');
+      }
+    }
+
+    function fecharDetalhes() {
+      document.getElementById('modal-detalhes').classList.remove('open');
+    }
+
+    function fecharSeDetalhes(e) {
+      if (e.target.id === 'modal-detalhes') fecharDetalhes();
+    }
+
+    async function deletar(id, nome) {
+      if (!confirm(`Remover "${nome}"? Todos os dados serão apagados.`)) return;
+      try {
+        await apiFetch(`/clientes/${id}`, { method: 'DELETE' });
+        toast(`${nome} removido`, 'ok');
+        carregar();
+      } catch {
+        toast('Erro ao remover', 'err');
+      }
+    }
+
+    function abrirModal() {
+      document.getElementById('inp-nome').value = '';
+      document.getElementById('inp-email').value = '';
+      document.getElementById('inp-telefone').value = '';
+      document.getElementById('inp-endereco').value = '';
+      document.getElementById('inp-empresa').value = '';
+      document.getElementById('inp-localidade').value = '';
+      document.getElementById('inp-prazo').value = '10';
+      document.getElementById('modal').classList.add('open');
+      setTimeout(() => document.getElementById('inp-nome').focus(), 200);
+    }
+
+    function fecharModal() { document.getElementById('modal').classList.remove('open'); }
+    function fecharSeOverlay(e) { if (e.target.id === 'modal') fecharModal(); }
+
+    function toast(msg, tipo = '') {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.className = `toast ${tipo} show`;
+      setTimeout(() => el.className = 'toast', 2800);
+    }
+
+    function copiarToken(token) {
+      navigator.clipboard.writeText(FORM_URL + '?token=' + token).then(() => {
+        toast('Link do cliente copiado!', 'ok');
+      }).catch(() => {
+        toast('Erro ao copiar', 'err');
+      });
+    }
+
+    carregar();
+  </script>
+</body>
+</html>

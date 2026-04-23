@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login - Emerson Contabilidade</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="login.css">
+  <style>
+    .dev-footer {
+      text-align: center;
+      padding: 14px 16px 8px;
+      font-size: 11px;
+      color: #465270;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .dev-footer a { color: #465270; text-decoration: none; transition: color .15s; }
+    .dev-footer a:hover { color: #8B9BBF; }
+    .dev-footer span { opacity: .35; }
+  </style>
+</head>
+<body>
+
+  <div class="card" id="card-login">
+    <div class="card-head">
+      <div class="logo-mark">EC</div>
+      <div class="logo">Emerson <span>Contabilidade</span></div>
+      <div class="logo-sub">Portal de acesso seguro</div>
+    </div>
+
+    <div class="perfil-toggle">
+      <button class="perfil-btn ativo" id="btn-cliente" onclick="selecionarPerfil('cliente')">
+        <div class="perfil-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
+          </svg>
+        </div>
+        <span class="perfil-label">Cliente</span>
+      </button>
+      <button class="perfil-btn" id="btn-admin" onclick="selecionarPerfil('admin')">
+        <div class="perfil-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/>
+            <rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 17h7M17 14v7"/>
+          </svg>
+        </div>
+        <span class="perfil-label">Contador / Admin</span>
+      </button>
+    </div>
+
+    <div class="card-body">
+      <div class="alerta" id="alerta" role="alert" aria-live="assertive"></div>
+      <div class="bloqueio-timer" id="bloqueio">
+        Acesso temporariamente bloqueado
+        <strong id="timer-display">0:30</strong>
+      </div>
+      <div class="tentativas" id="tentativas"></div>
+
+      <form id="form-cliente" novalidate autocomplete="off">
+        <div class="form-group">
+          <label for="token-input">Codigo de acesso</label>
+          <div class="input-wrap">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+            </svg>
+            <input type="text" id="token-input" placeholder="Cole seu codigo aqui" autocomplete="off" spellcheck="false" maxlength="128" aria-label="Codigo de acesso">
+          </div>
+          <div class="field-erro" id="erro-token">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            <span id="erro-token-txt">Codigo invalido ou expirado.</span>
+          </div>
+        </div>
+        <button type="submit" class="btn-login" id="btn-submit-cliente">
+          <span id="btn-cliente-txt">Entrar</span>
+          <div class="spinner"></div>
+        </button>
+      </form>
+
+      <form id="form-admin" novalidate autocomplete="off" style="display:none">
+        <div class="form-group">
+          <label for="email-input">E-mail</label>
+          <div class="input-wrap">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/>
+            </svg>
+            <input type="email" id="email-input" placeholder="seu@email.com" autocomplete="username" maxlength="254" aria-label="E-mail">
+          </div>
+          <div class="field-erro" id="erro-email">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            <span id="erro-email-txt">E-mail invalido.</span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="senha-input">Senha</label>
+          <div class="input-wrap">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+            </svg>
+            <input type="password" id="senha-input" placeholder="********" autocomplete="current-password" maxlength="128" aria-label="Senha">
+            <button type="button" class="btn-eye" aria-label="Mostrar senha" onclick="toggleSenha()">
+              <svg id="eye-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
+              </svg>
+            </button>
+          </div>
+          <div class="field-erro" id="erro-senha">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            <span>Campo obrigatorio.</span>
+          </div>
+        </div>
+
+        <div class="forgot">
+          <a href="#" onclick="esqueceuSenha(event)">Esqueceu a senha?</a>
+        </div>
+
+        <button type="submit" class="btn-login" id="btn-submit-admin">
+          <span id="btn-admin-txt">Entrar como admin</span>
+          <div class="spinner"></div>
+        </button>
+      </form>
+
+      <div class="seguranca">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+        </svg>
+        Conexao criptografada · HTTPS
+      </div>
+    </div>
+
+    <div class="card-foot">
+      <p>Problemas no acesso? Entre em contato com o escritorio.</p>
+    </div>
+  </div>
+
+  <script src="config.js"></script>
+  <script>
+    const API = (window.API_BASE_URL || 'http://127.0.0.1:8000/api').replace(/\/$/, '');
+    const MAX_TENTATIVAS = 5;
+    const BLOQUEIO_SEGUNDOS = 30;
+
+    let tentativas = 0;
+    let bloqueado = false;
+    let timerInterval = null;
+
+    function selecionarPerfil(perfil) {
+      document.getElementById('btn-cliente').classList.toggle('ativo', perfil === 'cliente');
+      document.getElementById('btn-admin').classList.toggle('ativo', perfil === 'admin');
+      document.getElementById('form-cliente').style.display = perfil === 'cliente' ? 'block' : 'none';
+      document.getElementById('form-admin').style.display = perfil === 'admin' ? 'block' : 'none';
+      limparAlertas();
+    }
+
+    function toggleSenha() {
+      const input = document.getElementById('senha-input');
+      const isText = input.type === 'text';
+      input.type = isText ? 'password' : 'text';
+      document.getElementById('eye-icon').innerHTML = isText
+        ? '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>'
+        : '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/>';
+    }
+
+    function sanitizar(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#x27;');
+    }
+
+    function limparAlertas() {
+      const alerta = document.getElementById('alerta');
+      alerta.classList.remove('visivel', 'alerta-sucesso');
+      alerta.textContent = '';
+      ['token-input', 'email-input', 'senha-input'].forEach(id => document.getElementById(id)?.classList.remove('erro'));
+      ['erro-token', 'erro-email', 'erro-senha'].forEach(id => document.getElementById(id)?.classList.remove('visivel'));
+    }
+
+    function mostrarAlerta(msg, tipo = 'erro') {
+      const el = document.getElementById('alerta');
+      el.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="flex-shrink:0"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg> ${sanitizar(msg)}`;
+      el.className = 'alerta visivel' + (tipo === 'sucesso' ? ' alerta-sucesso' : '');
+    }
+
+    function atualizarTimer(segundos) {
+      document.getElementById('timer-display').textContent = `${Math.floor(segundos / 60)}:${String(segundos % 60).padStart(2, '0')}`;
+    }
+
+    function iniciarBloqueio() {
+      bloqueado = true;
+      let restante = BLOQUEIO_SEGUNDOS;
+      document.getElementById('bloqueio').classList.add('visivel');
+      document.getElementById('tentativas').classList.remove('visivel');
+      document.getElementById('btn-submit-cliente').disabled = true;
+      document.getElementById('btn-submit-admin').disabled = true;
+      atualizarTimer(restante);
+
+      timerInterval = setInterval(() => {
+        restante -= 1;
+        atualizarTimer(restante);
+        if (restante <= 0) {
+          clearInterval(timerInterval);
+          bloqueado = false;
+          tentativas = 0;
+          document.getElementById('bloqueio').classList.remove('visivel');
+          document.getElementById('btn-submit-cliente').disabled = false;
+          document.getElementById('btn-submit-admin').disabled = false;
+          limparAlertas();
+        }
+      }, 1000);
+    }
+
+    function atualizarTentativas() {
+      const restantes = MAX_TENTATIVAS - tentativas;
+      const el = document.getElementById('tentativas');
+      if (restantes <= 3 && restantes > 0) {
+        el.textContent = `Atencao: ${restantes} tentativa(s) restante(s) antes do bloqueio.`;
+        el.classList.add('visivel');
+      }
+    }
+
+    function validarEmail(valor) {
+      return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(valor.trim());
+    }
+
+    function validarToken(valor) {
+      return valor.trim().length >= 10;
+    }
+
+    function setLoading(tipo, state) {
+      const btn = document.getElementById(`btn-submit-${tipo}`);
+      document.getElementById(`btn-${tipo}-txt`).textContent = state ? 'Verificando...' : (tipo === 'admin' ? 'Entrar como admin' : 'Entrar');
+      btn.disabled = state;
+      btn.classList.toggle('loading', state);
+    }
+
+    document.getElementById('form-cliente').addEventListener('submit', async function (e) {
+      e.preventDefault();
+      if (bloqueado) return;
+
+      limparAlertas();
+      const token = document.getElementById('token-input').value.trim();
+      if (!validarToken(token)) {
+        document.getElementById('token-input').classList.add('erro');
+        document.getElementById('erro-token').classList.add('visivel');
+        document.getElementById('erro-token-txt').textContent = 'Codigo deve ter ao menos 10 caracteres.';
+        return;
+      }
+
+      setLoading('cliente', true);
+      try {
+        const res = await fetch(`${API}/formulario/${encodeURIComponent(token)}`);
+        if (!res.ok) throw new Error();
+        sessionStorage.setItem('ec_cliente_token', token);
+        window.location.href = `painel-cliente.html?token=${encodeURIComponent(token)}`;
+      } catch {
+        tentativas += 1;
+        if (tentativas >= MAX_TENTATIVAS) {
+          iniciarBloqueio();
+          mostrarAlerta('Muitas tentativas. Aguarde antes de tentar novamente.');
+        } else {
+          mostrarAlerta('Codigo invalido ou expirado.');
+          document.getElementById('token-input').classList.add('erro');
+          document.getElementById('erro-token').classList.add('visivel');
+          document.getElementById('erro-token-txt').textContent = 'Codigo invalido ou expirado.';
+          atualizarTentativas();
+        }
+      } finally {
+        setLoading('cliente', false);
+      }
+    });
+
+    document.getElementById('form-admin').addEventListener('submit', async function (e) {
+      e.preventDefault();
+      if (bloqueado) return;
+
+      limparAlertas();
+      const email = document.getElementById('email-input').value.trim().toLowerCase();
+      const senha = document.getElementById('senha-input').value;
+      let valido = true;
+
+      if (!validarEmail(email)) {
+        document.getElementById('email-input').classList.add('erro');
+        document.getElementById('erro-email').classList.add('visivel');
+        valido = false;
+      }
+
+      if (!senha || senha.length < 6) {
+        document.getElementById('senha-input').classList.add('erro');
+        document.getElementById('erro-senha').classList.add('visivel');
+        valido = false;
+      }
+
+      if (!valido) return;
+
+      setLoading('admin', true);
+      try {
+        const res = await fetch(`${API}/auth/admin`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, senha })
+        });
+
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.detail || 'Credenciais invalidas. Verifique e-mail e senha.');
+        }
+
+        const data = await res.json();
+        if (!data.token) {
+          throw new Error('Resposta de autenticacao invalida.');
+        }
+
+        sessionStorage.setItem('admin_token', data.token);
+        sessionStorage.removeItem('ec_cliente_token');
+        window.location.href = 'painel.html';
+      } catch (err) {
+        if (err instanceof TypeError) {
+          mostrarAlerta('Nao foi possivel conectar ao servidor. Confirme se o backend esta no ar.');
+          return;
+        }
+
+        tentativas += 1;
+        if (tentativas >= MAX_TENTATIVAS) {
+          iniciarBloqueio();
+          mostrarAlerta('Muitas tentativas. Aguarde antes de tentar novamente.');
+        } else {
+          mostrarAlerta(err.message || 'Credenciais invalidas. Verifique e-mail e senha.');
+          atualizarTentativas();
+        }
+      } finally {
+        setLoading('admin', false);
+      }
+    });
+
+    function esqueceuSenha(e) {
+      e.preventDefault();
+      const email = document.getElementById('email-input').value.trim();
+      if (!validarEmail(email)) {
+        mostrarAlerta('Preencha o e-mail antes de solicitar a redefinicao.');
+        document.getElementById('email-input').classList.add('erro');
+        return;
+      }
+      mostrarAlerta('Se esse e-mail estiver cadastrado, voce recebera as instrucoes em breve.', 'sucesso');
+    }
+
+    document.getElementById('email-input')?.addEventListener('paste', function (e) {
+      const txt = (e.clipboardData || window.clipboardData).getData('text');
+      if (!txt.includes('@')) {
+        e.preventDefault();
+        mostrarAlerta('O campo e-mail requer um endereco valido.');
+      }
+    });
+  </script>
+  <footer class="dev-footer">
+    <a href="https://wa.me/5575998822817?text=Suporte%20-%20Emerson%20Contabilidade" target="_blank" rel="noopener">Dev: Alexandre</a>
+    <span>·</span>
+    <a href="https://wa.me/5575998236927?text=Suporte%20-%20Emerson%20Contabilidade" target="_blank" rel="noopener">Joao Mario</a>
+  </footer>
+
+  <link rel="stylesheet" href="shared.css">
+</body>
+</html>

@@ -1,0 +1,440 @@
+/* ============================================================
+   SHARED.CSS — Emerson Contabilidade
+   Paleta: Azul marinho · Preto · Vermelho (logo) · Verde (logo)
+   Fonte: Plus Jakarta Sans + Outfit
+   ============================================================ */
+
+/* ---------- RESET ---------- */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+/* ---------- DESIGN TOKENS ---------- */
+:root {
+  /* === Fundos === */
+  --bg:       #07090F;          /* preto profundo */
+  --navy:     #0D1B3E;          /* azul marinho sidebar */
+  --navy2:    #112350;          /* azul marinho cards */
+  --navy3:    #1A2E65;          /* azul marinho bordas/hover */
+
+  /* === Superfícies === */
+  --surface:  #0F1C3A;          /* card/painel principal */
+  --surface2: #172447;          /* input / row hover */
+
+  /* === Bordas === */
+  --border:   #1A2D5A;          /* borda padrão */
+  --border2:  #243970;          /* borda destacada */
+
+  /* === Tipografia === */
+  --ink:      #EEF2FF;          /* texto principal */
+  --ink2:     #7A91C4;          /* texto secundário */
+  --ink3:     #3D5080;          /* placeholder / desativado */
+
+  /* === Vermelho — accent principal (logo) === */
+  --red:      #D92020;
+  --red-hi:   #FF3333;          /* hover/glow */
+  --red-dim:  rgba(217,32,32,.13);
+  --red-glow: rgba(217,32,32,.28);
+
+  /* === Verde — status positivo (logo) === */
+  --green:    #177A34;
+  --green-hi: #1FAF49;          /* texto legível */
+  --green-dim:rgba(23,122,52,.15);
+
+  /* === Amber — pendente === */
+  --amber:    #B45309;
+  --amber-hi: #F59E0B;
+  --amber-dim:rgba(180,83,9,.15);
+
+  /* === Sombras === */
+  --sh-sm: 0 1px 6px rgba(0,0,0,.45);
+  --sh-md: 0 4px 22px rgba(0,0,0,.55);
+  --sh-lg: 0 10px 45px rgba(0,0,0,.65);
+}
+
+/* ---------- BODY ---------- */
+body {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  min-height: 100vh;
+  /* textura sutil de grid */
+  background-image:
+    linear-gradient(160deg, rgba(13,27,62,.55) 0%, transparent 55%),
+    repeating-linear-gradient(
+      0deg, transparent, transparent 60px,
+      rgba(255,255,255,.013) 60px, rgba(255,255,255,.013) 61px
+    ),
+    repeating-linear-gradient(
+      90deg, transparent, transparent 60px,
+      rgba(255,255,255,.013) 60px, rgba(255,255,255,.013) 61px
+    );
+}
+
+/* ============================================================
+   SIDEBAR
+   ============================================================ */
+.sidebar {
+  position: fixed;
+  top: 0; left: 0;
+  width: 230px;
+  height: 100vh;
+  background: linear-gradient(180deg, #0F2462 0%, #0D1B3E 55%, #080F24 100%);
+  border-right: 1px solid var(--border);
+  padding: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 4px 0 28px rgba(0,0,0,.5);
+  overflow: hidden;
+}
+
+/* Faixa vermelha decorativa no topo */
+.sidebar::after {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--red) 0%, rgba(217,32,32,0) 100%);
+}
+
+/* ---------- LOGO (dentro da sidebar) ---------- */
+.logo {
+  font-family: 'Outfit', sans-serif;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--ink);
+  padding: 26px 22px 22px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  border-bottom: 1px solid rgba(255,255,255,.06);
+  flex-shrink: 0;
+}
+
+.logo-dot {
+  width: 9px;
+  height: 9px;
+  background: var(--red);
+  border-radius: 3px;
+  flex-shrink: 0;
+  box-shadow: 0 0 10px var(--red-glow);
+}
+
+/* ---------- NAV ITEMS ---------- */
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 10px 14px;
+  margin: 3px 10px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink2);
+  cursor: pointer;
+  transition: background .15s, color .15s;
+  text-decoration: none;
+  position: relative;
+  letter-spacing: .01em;
+}
+
+.nav-item:hover {
+  background: rgba(255,255,255,.06);
+  color: var(--ink);
+}
+
+/* Item ativo com destaque vermelho */
+.nav-item.active {
+  background: var(--red-dim);
+  color: #fff;
+  font-weight: 600;
+}
+
+.nav-item.active::before {
+  content: '';
+  position: absolute;
+  left: -10px;
+  top: 20%;
+  height: 60%;
+  width: 3px;
+  background: var(--red);
+  border-radius: 0 3px 3px 0;
+  box-shadow: 0 0 10px var(--red-glow);
+}
+
+.nav-icon {
+  font-size: 15px;
+  width: 20px;
+  text-align: center;
+  opacity: .8;
+}
+
+/* ---------- ÁREA PRINCIPAL ---------- */
+.main {
+  margin-left: 230px;
+  padding: 38px 42px;
+  min-height: 100vh;
+}
+
+/* ============================================================
+   TOAST
+   ============================================================ */
+.toast {
+  position: fixed;
+  bottom: 28px;
+  left: 50%;
+  transform: translateX(-50%) translateY(90px);
+  background: var(--navy2);
+  border: 1px solid var(--border2);
+  color: var(--ink);
+  padding: 12px 28px;
+  border-radius: 100px;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: .02em;
+  transition: all .25s cubic-bezier(.25, .46, .45, .94);
+  z-index: 200;
+  box-shadow: var(--sh-md);
+  will-change: transform, opacity;
+}
+
+.toast.show { transform: translateX(-50%) translateY(0); }
+
+.toast.ok {
+  border-color: var(--green);
+  color: var(--green-hi);
+}
+
+.toast.err {
+  border-color: var(--red);
+  color: var(--red-hi);
+}
+
+/* ============================================================
+   MODAL
+   ============================================================ */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.78);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 50;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .2s;
+}
+
+.modal-overlay.open {
+  opacity: 1;
+  pointer-events: all;
+}
+
+.modal {
+  background: linear-gradient(145deg, #132454 0%, #0D1B3E 100%);
+  border: 1px solid var(--border2);
+  border-top: 3px solid var(--red);   /* destaque vermelho */
+  border-radius: 16px;
+  padding: 30px;
+  width: 100%;
+  max-width: 440px;
+  transform: translateY(20px) scale(.97);
+  transition: transform .22s ease-out;
+  box-shadow: var(--sh-lg);
+  will-change: transform;
+}
+
+.modal-overlay.open .modal {
+  transform: translateY(0) scale(1);
+}
+
+.modal-title {
+  font-family: 'Outfit', sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  margin-bottom: 22px;
+  color: var(--ink);
+  letter-spacing: .02em;
+}
+
+/* ============================================================
+   FORMULÁRIOS (compartilhados)
+   ============================================================ */
+.form-group { margin-bottom: 15px; }
+
+label {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--ink2);
+  margin-bottom: 7px;
+}
+
+input[type=text],
+input[type=email],
+input[type=number] {
+  width: 100%;
+  background: rgba(0,0,0,.4);
+  border: 1px solid var(--border2);
+  color: var(--ink);
+  padding: 11px 14px;
+  border-radius: 9px;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 13px;
+  outline: none;
+  transition: border-color .2s, box-shadow .2s;
+}
+
+input::placeholder { color: var(--ink3); }
+
+input:focus {
+  border-color: var(--red);
+  box-shadow: 0 0 0 3px var(--red-dim);
+}
+
+/* ============================================================
+   BOTÕES
+   ============================================================ */
+.btn-primary {
+  background: linear-gradient(135deg, #E02020 0%, #A81515 100%);
+  color: #fff;
+  border: none;
+  padding: 11px 24px;
+  border-radius: 9px;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all .18s;
+  letter-spacing: .02em;
+  box-shadow: 0 3px 14px var(--red-dim);
+}
+
+.btn-primary:hover {
+  filter: brightness(1.12);
+  box-shadow: 0 5px 20px var(--red-glow);
+  transform: translateY(-1px);
+}
+
+.btn-primary:active { transform: translateY(0); }
+
+.btn-cancel {
+  flex: 1;
+  padding: 11px;
+  background: rgba(0,0,0,.35);
+  border: 1px solid var(--border2);
+  color: var(--ink2);
+  border-radius: 9px;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all .15s;
+}
+
+.btn-cancel:hover {
+  background: rgba(255,255,255,.05);
+  color: var(--ink);
+  border-color: var(--ink3);
+}
+
+.modal-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+@media (max-width: 900px) {
+  .sidebar { display: none; }
+  .main { margin-left: 0; padding: 20px 16px; }
+}
+
+/* ============================================================
+   DEV FOOTER - Rodapé desenvolvedores (discreto, central)
+   ============================================================ */
+.dev-footer {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: rgba(15, 28, 58, 0.92);
+  backdrop-filter: blur(12px);
+  border-top: 1px solid rgba(107, 142, 255, 0.15);
+  padding: 12px 20px;
+  text-align: center;
+  font-size: 11px;
+  color: #A8B4D0;
+  z-index: 1000;
+  font-family: 'DM Sans', sans-serif;
+}
+
+.dev-footer a {
+  color: #6B8EFF;
+  text-decoration: none;
+  transition: color 0.2s, opacity 0.2s;
+}
+
+.dev-footer a:hover {
+  color: #A8BFFF;
+  opacity: 0.9;
+}
+
+.dev-footer span {
+  color: #5B6A8E;
+  margin: 0 6px;
+  font-weight: 500;
+}
+
+.dev-footer {
+  width: auto;
+  right: 20px;
+  left: auto;
+  text-align: left;
+  opacity: 0.8;
+  font-size: 10px;
+  padding: 8px 12px;
+}
+
+@media (max-width: 640px) {
+  .dev-footer {
+    right: 12px;
+    font-size: 9px;
+    padding: 6px 10px;
+  }
+}
+
+ /* WhatsApp support button fix */
+.wa-support {
+  position: fixed;
+  bottom: 80px;
+  right: 20px;
+  z-index: 1001;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--sh-lg);
+  transition: transform 0.2s;
+}
+
+.wa-support:hover {
+  transform: scale(1.1);
+}
+
+.wa-support svg {
+  width: 28px;
+  height: 28px;
+}

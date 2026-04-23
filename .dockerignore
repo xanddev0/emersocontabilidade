@@ -1,0 +1,8 @@
+.git
+.gitignore
+**/__pycache__
+**/*.pyc
+.env
+*.db-journal
+.cursor
+agent-transcripts

@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Minha Área — Emerson Contabilidade</title>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="formulario.css">
+  <style>
+    /* ── ABAS ── */
+    .abas {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 28px;
+      background: rgba(0,0,0,.25);
+      padding: 5px;
+      border-radius: 12px;
+      border: 1px solid var(--border, #1A2D5A);
+    }
+
+    .aba-btn {
+      flex: 1;
+      padding: 10px 16px;
+      border: none;
+      border-radius: 8px;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all .2s;
+      background: transparent;
+      color: var(--ink2, #7A91C4);
+      letter-spacing: .01em;
+    }
+
+    .aba-btn.ativa {
+      background: linear-gradient(135deg, #E02020 0%, #A81515 100%);
+      color: #fff;
+      box-shadow: 0 3px 12px rgba(217,32,32,.3);
+    }
+
+    .aba-btn:not(.ativa):hover {
+      background: rgba(255,255,255,.06);
+      color: var(--ink, #EEF2FF);
+    }
+
+    .aba-conteudo { display: none; }
+    .aba-conteudo.visivel { display: block; }
+
+    /* ── HISTÓRICO ── */
+    .historico-vazio {
+      text-align: center;
+      padding: 50px 20px;
+      color: var(--ink3, #3D5080);
+      font-size: 13px;
+    }
+
+    .historico-vazio .icon { font-size: 40px; margin-bottom: 12px; }
+
+    .mes-card {
+      background: rgba(0,0,0,.2);
+      border: 1px solid var(--border, #1A2D5A);
+      border-radius: 12px;
+      margin-bottom: 12px;
+      overflow: hidden;
+      transition: border-color .2s;
+    }
+
+    .mes-card:hover { border-color: var(--border2, #243970); }
+
+    .mes-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 18px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .mes-titulo {
+      font-family: 'Outfit', sans-serif;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--ink, #EEF2FF);
+    }
+
+    .mes-meta {
+      font-size: 11px;
+      color: var(--ink3, #3D5080);
+      margin-top: 3px;
+    }
+
+    .mes-total {
+      font-family: 'Outfit', sans-serif;
+      font-size: 18px;
+      font-weight: 700;
+      color: #1FAF49;
+    }
+
+    .mes-seta {
+      font-size: 11px;
+      color: var(--ink3, #3D5080);
+      margin-left: 10px;
+      transition: transform .2s;
+      display: inline-block;
+    }
+
+    .mes-card.aberto .mes-seta { transform: rotate(180deg); }
+
+    .mes-detalhe {
+      display: none;
+      padding: 0 18px 16px;
+      border-top: 1px solid var(--border, #1A2D5A);
+    }
+
+    .mes-card.aberto .mes-detalhe { display: block; }
+
+    .detalhe-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 9px 0;
+      font-size: 13px;
+      border-bottom: 1px solid rgba(255,255,255,.04);
+      color: var(--ink2, #7A91C4);
+    }
+
+    .detalhe-item:last-child { border-bottom: none; }
+    .detalhe-item span:last-child { color: var(--ink, #EEF2FF); font-weight: 500; }
+
+    .loading-historico {
+      text-align: center;
+      padding: 40px;
+      color: var(--ink3, #3D5080);
+      font-size: 13px;
+    }
+
+    /* ── BADGE DE PRAZO ── */
+    .prazo-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(30,80,200,.12);
+      border: 1px solid rgba(107,142,255,.2);
+      color: #6B8EFF;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 6px 14px;
+      border-radius: 100px;
+      margin-bottom: 22px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ── CABEÇALHO ── -->
+  <div class="cabecalho">
+    <div class="top-badge">🏢 Minha Área</div>
+    <h1 id="titulo">Emerson Contabilidade</h1>
+    <p class="subtitle" id="subtitulo">Carregando...</p>
+  </div>
+
+  <div class="card">
+
+    <!-- Erro global (link inválido) -->
+    <div id="erro-box" class="error-box"></div>
+
+    <!-- Área principal (oculta se link inválido) -->
+    <div id="area-principal">
+
+      <!-- Badge de prazo -->
+      <div class="prazo-badge">📅 <span id="prazo-info">Prazo: —</span></div>
+
+      <!-- ── ABAS ── -->
+      <div class="abas">
+        <button class="aba-btn ativa" id="aba-btn-enviar" onclick="trocarAba('enviar')">
+          📋 Enviar despesas
+        </button>
+        <button class="aba-btn" id="aba-btn-historico" onclick="trocarAba('historico')">
+          📂 Meu histórico
+        </button>
+      </div>
+
+      <!-- ══════════════════════════════════════
+           ABA 1 — FORMULÁRIO DE ENVIO
+           ══════════════════════════════════════ -->
+      <div class="aba-conteudo visivel" id="aba-enviar">
+
+        <!-- Tela de sucesso -->
+        <div class="sucesso-screen" id="sucesso" style="display:none;">
+          <div class="check">✓</div>
+          <h2>Enviado!</h2>
+          <p>Suas despesas foram registradas com sucesso pela Emerson Contabilidade.</p>
+          <button class="btn-enviar" onclick="aposEnvio()">Ver no histórico</button>
+        </div>
+
+        <!-- Formulário -->
+        <div id="form-area">
+
+          <div class="orientacoes">
+            <h3>📌 Orientações</h3>
+            <ol>
+              <li><strong>Orientação 1:</strong> Todas as contas devem estar em nome da empresa. Se não estiver, por gentileza alterar imediatamente.</li>
+              <li><strong>Orientação 2:</strong> Você deve preencher exatamente o mesmo valor que está na conta.</li>
+              <li><strong>Orientação 3:</strong> Recomendamos que caso seu espaço físico seja alugado, por gentileza manter o contrato de locação sempre válido.</li>
+            </ol>
+          </div>
+
+          <div class="section-title">Identificação</div>
+
+          <div class="campo-grupo" id="grupo-nome">
+            <label>Nome Completo <span class="obrigatorio">*</span></label>
+            <input type="text" id="nome-completo" placeholder="Ex: João da Silva">
+            <span class="msg-erro-campo">⚠ Campo obrigatório</span>
+          </div>
+
+          <div class="campo-grupo" id="grupo-empresa">
+            <label>Nome da Empresa <span class="obrigatorio">*</span></label>
+            <input type="text" id="nome-empresa" placeholder="Ex: Silva Comércio Ltda">
+            <span class="msg-erro-campo">⚠ Campo obrigatório</span>
+          </div>
+
+          <div class="periodo-row">
+            <div>
+              <label>Mês</label>
+              <select id="sel-mes">
+                <option value="1">Janeiro</option><option value="2">Fevereiro</option>
+                <option value="3">Março</option><option value="4">Abril</option>
+                <option value="5">Maio</option><option value="6">Junho</option>
+                <option value="7">Julho</option><option value="8">Agosto</option>
+                <option value="9">Setembro</option><option value="10">Outubro</option>
+                <option value="11">Novembro</option><option value="12">Dezembro</option>
+              </select>
+            </div>
+            <div>
+              <label>Ano</label>
+              <input type="number" id="sel-ano" value="2025" min="2024" max="2030">
+            </div>
+          </div>
+
+          <div class="section-title">Despesas fixas</div>
+          <div class="campos-fixos">
+            <div class="campo-fixo">
+              <label>Energia Elétrica</label><span class="prefix-icon">R$</span>
+              <input type="number" id="energia" placeholder="0,00" min="0" step="0.01" oninput="calcTotal()">
+            </div>
+            <div class="campo-fixo">
+              <label>Água</label><span class="prefix-icon">R$</span>
+              <input type="number" id="agua" placeholder="0,00" min="0" step="0.01" oninput="calcTotal()">
+            </div>
+            <div class="campo-fixo">
+              <label>Internet</label><span class="prefix-icon">R$</span>
+              <input type="number" id="internet" placeholder="0,00" min="0" step="0.01" oninput="calcTotal()">
+            </div>
+            <div class="campo-fixo">
+              <label>Impostos</label><span class="prefix-icon">R$</span>
+              <input type="number" id="impostos" placeholder="0,00" min="0" step="0.01" oninput="calcTotal()">
+            </div>
+            <div class="campo-fixo">
+              <label>Taxas Anuais</label><span class="prefix-icon">R$</span>
+              <input type="number" id="taxas" placeholder="0,00" min="0" step="0.01" oninput="calcTotal()">
+            </div>
+            <div class="campo-fixo">
+              <label>Material Escritório</label><span class="prefix-icon">R$</span>
+              <input type="number" id="escritorio" placeholder="0,00" min="0" step="0.01" oninput="calcTotal()">
+            </div>
+            <div class="campo-fixo">
+              <label>Material Limpeza</label><span class="prefix-icon">R$</span>
+              <input type="number" id="limpeza" placeholder="0,00" min="0" step="0.01" oninput="calcTotal()">
+            </div>
+            <div class="campo-fixo">
+              <label>Sistemas</label><span class="prefix-icon">R$</span>
+              <input type="number" id="sistemas" placeholder="0,00" min="0" step="0.01" oninput="calcTotal()">
+            </div>
+            <div class="campo-fixo">
+              <label>Aluguel</label><span class="prefix-icon">R$</span>
+              <input type="number" id="aluguel" placeholder="0,00" min="0" step="0.01" oninput="calcTotal()">
+            </div>
+          </div>
+
+          <div class="section-title" id="titulo-param-extras" style="display:none">Campos adicionais</div>
+          <div id="campos-param-extras" class="campos-fixos"></div>
+
+          <div class="section-title">Informações adicionais</div>
+          <div class="checkboxes-row">
+            <label class="checkbox-label">
+              <input type="checkbox" id="temFuncionario"> Possui funcionário?
+            </label>
+            <div class="campo-condicional" id="campoFGTS">
+              <div class="campo-fixo">
+                <label>FGTS</label><span class="prefix-icon">R$</span>
+                <input type="number" id="fgts" placeholder="0,00" min="0" step="0.01" oninput="calcTotal()">
+              </div>
+            </div>
+            <label class="checkbox-label">
+              <input type="checkbox" id="compraFora"> Comprou fora da Bahia?
+            </label>
+            <div class="campo-condicional" id="campoDAE">
+              <div class="campo-fixo">
+                <label>DAE</label><span class="prefix-icon">R$</span>
+                <input type="number" id="dae" placeholder="0,00" min="0" step="0.01" oninput="calcTotal()">
+              </div>
+            </div>
+          </div>
+
+          <div class="section-title">Outros gastos</div>
+          <div id="lista-despesas"></div>
+          <button class="btn-add" onclick="addDespesa()">+ Adicionar outro gasto</button>
+
+          <div class="total-bar">
+            <span class="total-label">Total do mês</span>
+            <span class="total-valor" id="total">R$ 0,00</span>
+          </div>
+
+          <button class="btn-enviar" id="btn-enviar" onclick="enviar()">Enviar despesas</button>
+
+        </div>
+      </div>
+
+      <!-- ══════════════════════════════════════
+           ABA 2 — HISTÓRICO
+           ══════════════════════════════════════ -->
+      <div class="aba-conteudo" id="aba-historico">
+        <div id="historico-conteudo">
+          <div class="loading-historico">Carregando histórico...</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="config.js"></script>
+  <script>
+    const API = (window.API_BASE_URL || 'http://127.0.0.1:8000/api').replace(/\/$/, '');
+    const token = new URLSearchParams(location.search).get('token') || location.pathname.split('/').pop();
+    const MESES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho',
+                   'Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+    let diaPrazo = 10;
+    let historicoCarregado = false;
+    window.__paramExtras = [];
+
+    // ── SEGURANÇA: escapa XSS ──
+    function escapar(str) {
+      return String(str)
+        .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+        .replace(/"/g,'&quot;').replace(/'/g,'&#x27;');
+    }
+
+    // ── INIT ──
+    async function init() {
+      try {
+        const res = await fetch(`${API}/formulario/${token}`);
+        if (!res.ok) throw new Error();
+        const dados = await res.json();
+        document.getElementById('subtitulo').textContent = `Olá, ${dados.nome}! Bem-vindo à sua área.`;
+        diaPrazo = dados.dia_prazo;
+        document.getElementById('prazo-info').textContent = `Prazo de envio: até o dia ${diaPrazo} de cada mês`;
+        const agora = new Date();
+        document.getElementById('sel-mes').value = agora.getMonth() + 1;
+        document.getElementById('sel-ano').value = agora.getFullYear();
+        window.__paramExtras = dados.parametros_extras || [];
+        renderParamExtras();
+      } catch {
+        document.getElementById('erro-box').textContent = 'Link inválido ou expirado. Verifique o link recebido.';
+        document.getElementById('erro-box').style.display = 'block';
+        document.getElementById('area-principal').style.display = 'none';
+      }
+    }
+
+    function renderParamExtras() {
+      const box = document.getElementById('campos-param-extras');
+      const tit = document.getElementById('titulo-param-extras');
+      if (!box || !tit) return;
+      box.innerHTML = '';
+      if (!window.__paramExtras.length) {
+        tit.style.display = 'none';
+        return;
+      }
+      tit.style.display = 'block';
+      for (const p of window.__paramExtras) {
+        const wrap = document.createElement('div');
+        wrap.className = 'campo-fixo';
+        const lab = document.createElement('label');
+        lab.textContent = p.nome;
+        const span = document.createElement('span');
+        span.className = 'prefix-icon';
+        span.textContent = 'R$';
+        const inp = document.createElement('input');
+        inp.type = 'number';
+        inp.min = '0';
+        inp.step = '0.01';
+        inp.placeholder = '0,00';
+        inp.id = 'param-extra-' + p.id;
+        inp.addEventListener('input', calcTotal);
+        wrap.appendChild(lab);
+        wrap.appendChild(span);
+        wrap.appendChild(inp);
+        box.appendChild(wrap);
+      }
+    }
+
+    // ── TROCAR ABAS ──
+    function trocarAba(aba) {
+      ['enviar','historico'].forEach(a => {
+        document.getElementById(`aba-${a}`).classList.remove('visivel');
+        document.getElementById(`aba-btn-${a}`).classList.remove('ativa');
+      });
+      document.getElementById(`aba-${aba}`).classList.add('visivel');
+      document.getElementById(`aba-btn-${aba}`).classList.add('ativa');
+      if (aba === 'historico' && !historicoCarregado) carregarHistorico();
+    }
+
+    // ── CARREGAR HISTÓRICO ──
+    async function carregarHistorico() {
+      const area = document.getElementById('historico-conteudo');
+      area.innerHTML = '<div class="loading-historico">Carregando histórico...</div>';
+      try {
+        const res = await fetch(`${API}/formulario/${token}/historico`);
+        if (!res.ok) throw new Error();
+        const registros = await res.json();
+        historicoCarregado = true;
+
+        if (!registros.length) {
+          area.innerHTML = `
+            <div class="historico-vazio">
+              <div class="icon">📭</div>
+              <p>Nenhuma despesa enviada ainda.</p>
+              <p style="margin-top:6px;font-size:12px;">Clique em "Enviar despesas" para começar.</p>
+            </div>`;
+          return;
+        }
+
+        let html = '';
+        for (const reg of registros) {
+          const nomeMes  = MESES[reg.mes - 1];
+          const dataEnvio = new Date(reg.enviado_em).toLocaleDateString('pt-BR');
+          const totalFmt  = `R$ ${reg.total.toFixed(2).replace('.', ',')}`;
+          let itens = '';
+          for (const d of reg.despesas) {
+            itens += `<div class="detalhe-item">
+              <span>${escapar(d.categoria)}</span>
+              <span>R$ ${escapar(d.valor.toFixed(2).replace('.',','))}</span>
+            </div>`;
+          }
+          html += `
+            <div class="mes-card" id="card-${reg.mes}-${reg.ano}">
+              <div class="mes-header" onclick="toggleCard('card-${reg.mes}-${reg.ano}')">
+                <div>
+                  <div class="mes-titulo">${escapar(nomeMes)} de ${escapar(String(reg.ano))}</div>
+                  <div class="mes-meta">Enviado em ${escapar(dataEnvio)} · ${reg.despesas.length} item(s)</div>
+                </div>
+                <div style="display:flex;align-items:center;gap:4px;">
+                  <span class="mes-total">${escapar(totalFmt)}</span>
+                  <span class="mes-seta">▼</span>
+                </div>
+              </div>
+              <div class="mes-detalhe">${itens}</div>
+            </div>`;
+        }
+        area.innerHTML = html;
+      } catch {
+        area.innerHTML = '<div class="loading-historico">Erro ao carregar histórico. Tente novamente.</div>';
+      }
+    }
+
+    function toggleCard(id) {
+      document.getElementById(id).classList.toggle('aberto');
+    }
+
+    // ── APÓS ENVIO: ir para histórico ──
+    function aposEnvio() {
+      historicoCarregado = false;
+      document.getElementById('sucesso').style.display = 'none';
+      document.getElementById('form-area').style.display = 'block';
+      trocarAba('historico');
+    }
+
+    // ── CHECKBOXES ──
+    document.getElementById('temFuncionario').addEventListener('change', function () {
+      document.getElementById('campoFGTS').style.display = this.checked ? 'block' : 'none';
+      if (!this.checked) document.getElementById('fgts').value = '';
+      calcTotal();
+    });
+    document.getElementById('compraFora').addEventListener('change', function () {
+      document.getElementById('campoDAE').style.display = this.checked ? 'block' : 'none';
+      if (!this.checked) document.getElementById('dae').value = '';
+      calcTotal();
+    });
+
+    // ── DESPESAS DINÂMICAS ──
+    function addDespesa(cat = '', val = '') {
+      const lista = document.getElementById('lista-despesas');
+      if (lista.children.length >= 20) { toast('Limite de 20 itens atingido', 'error'); return; }
+      const row = document.createElement('div');
+      row.className = 'despesa-row';
+      row.innerHTML = `
+        <input type="text" placeholder="Ex: Manutenção, Combustível..." value="${escapar(cat)}" oninput="calcTotal()">
+        <div class="prefix"><input type="number" placeholder="0,00" min="0" step="0.01" value="${escapar(String(val))}" oninput="calcTotal()"></div>
+        <button class="btn-remove" onclick="remover(this)" title="Remover">×</button>
+      `;
+      lista.appendChild(row);
+      if (cat === '') row.querySelector('input[type=text]').focus();
+    }
+
+    function remover(btn) { btn.closest('.despesa-row').remove(); calcTotal(); }
+
+    // ── CALCULAR TOTAL ──
+    function calcTotal() {
+      const fixos = ['energia','agua','internet','impostos','taxas','escritorio','limpeza','sistemas','aluguel','fgts','dae'];
+      let total = fixos.reduce((acc, id) => {
+        const el = document.getElementById(id);
+        return acc + (el ? parseFloat(el.value) || 0 : 0);
+      }, 0);
+      document.querySelectorAll('#lista-despesas input[type=number]').forEach(i => { total += parseFloat(i.value) || 0; });
+      document.querySelectorAll('[id^="param-extra-"]').forEach(el => { total += parseFloat(el.value) || 0; });
+      document.getElementById('total').textContent = `R$ ${total.toFixed(2).replace('.', ',')}`;
+    }
+
+    // ── VALIDAÇÃO ──
+    function validar() {
+      let valido = true;
+      [{ id: 'nome-completo', grupo: 'grupo-nome' }, { id: 'nome-empresa', grupo: 'grupo-empresa' }]
+        .forEach(({ id, grupo }) => {
+          const input = document.getElementById(id);
+          const grupoEl = document.getElementById(grupo);
+          if (!input.value.trim()) { grupoEl.classList.add('com-erro'); valido = false; }
+          else grupoEl.classList.remove('com-erro');
+          input.addEventListener('input', () => { if (input.value.trim()) grupoEl.classList.remove('com-erro'); }, { once: true });
+        });
+      document.querySelectorAll('input[type="number"]').forEach(input => {
+        const val = parseFloat(input.value);
+        if (input.value !== '' && (isNaN(val) || val < 0)) { input.classList.add('input-erro'); valido = false; }
+        else input.classList.remove('input-erro');
+      });
+      return valido;
+    }
+
+    // ── MONTAR PAYLOAD ──
+    function montarDespesas() {
+      const mapa = { energia:'Energia Elétrica', agua:'Água', internet:'Internet', impostos:'Impostos',
+        taxas:'Taxas Anuais', escritorio:'Material Escritório', limpeza:'Material Limpeza',
+        sistemas:'Sistemas', aluguel:'Aluguel', fgts:'FGTS', dae:'DAE' };
+      const despesas = [];
+      Object.entries(mapa).forEach(([id, nome]) => {
+        const el = document.getElementById(id);
+        if (el && parseFloat(el.value) > 0) despesas.push({ categoria: nome, valor: parseFloat(el.value) });
+      });
+      document.querySelectorAll('#lista-despesas .despesa-row').forEach(row => {
+        const cat = row.querySelector('input[type=text]').value.trim();
+        const val = parseFloat(row.querySelector('input[type=number]').value) || 0;
+        if (cat && val > 0) despesas.push({ categoria: cat, valor: val });
+      });
+      for (const p of (window.__paramExtras || [])) {
+        const el = document.getElementById('param-extra-' + p.id);
+        if (el && parseFloat(el.value) > 0) {
+          despesas.push({ categoria: p.nome, valor: parseFloat(el.value) });
+        }
+      }
+      return despesas;
+    }
+
+    // ── ENVIAR ──
+    async function enviar() {
+      if (!validar()) { toast('Corrija os campos em vermelho', 'error'); return; }
+      const despesas = montarDespesas();
+      if (!despesas.length) { toast('Preencha ao menos uma despesa', 'error'); return; }
+      const btn = document.getElementById('btn-enviar');
+      btn.disabled = true; btn.textContent = 'Enviando...';
+      try {
+        const res = await fetch(`${API}/formulario/enviar`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            token,
+            nome:    document.getElementById('nome-completo').value.trim(),
+            empresa: document.getElementById('nome-empresa').value.trim(),
+            mes:     parseInt(document.getElementById('sel-mes').value),
+            ano:     parseInt(document.getElementById('sel-ano').value),
+            despesas
+          })
+        });
+        if (!res.ok) throw new Error();
+        document.getElementById('form-area').style.display = 'none';
+        document.getElementById('sucesso').style.display = 'block';
+      } catch {
+        toast('Erro ao enviar. Tente novamente.', 'error');
+        btn.disabled = false; btn.textContent = 'Enviar despesas';
+      }
+    }
+
+    // ── TOAST ──
+    function toast(msg, tipo = '') {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.className = `toast ${tipo} show`;
+      setTimeout(() => el.className = 'toast', 3000);
+    }
+
+    init();
+  </script>
+</body>
+</html>

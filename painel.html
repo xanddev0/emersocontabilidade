@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Painel — Emerson Contabilidade</title>
+
+  <!-- Fontes: Outfit (display/títulos) + Plus Jakarta Sans (corpo) -->
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+  <!-- CSS compartilhado: variáveis, sidebar, nav, modal, botões, toast -->
+  <link rel="stylesheet" href="shared.css">
+
+  <!-- CSS específico desta página: stats, tabela, badges, modal detalhe -->
+  <link rel="stylesheet" href="painel.css">
+
+  <!-- Bibliotecas para geração de PDF e gráficos -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <style>
+    .btn-relatorio {
+      padding: 8px 18px;
+      font-size: 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    #btn-sair-header {
+      padding: 9px 18px;
+      background: transparent;
+      border: 1px solid rgba(217,32,32,.45);
+      border-radius: 9px;
+      color: #F87171;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      letter-spacing: .03em;
+      transition: background .15s, border-color .15s;
+      white-space: nowrap;
+    }
+    #btn-sair-header:hover {
+      background: rgba(217,32,32,.12);
+      border-color: rgba(217,32,32,.7);
+    }
+    .welcome-overlay {
+      position: fixed; inset: 0; z-index: 9999;
+      display: flex; align-items: center; justify-content: center;
+      background: linear-gradient(145deg, rgba(7,9,15,.97), rgba(13,27,62,.95));
+      pointer-events: none;
+      opacity: 1;
+      transition: opacity 0.6s ease, visibility 0.6s;
+    }
+    .welcome-overlay.done { opacity: 0; visibility: hidden; pointer-events: none; }
+    .welcome-overlay-inner {
+      text-align: center;
+      animation: welcomeIn 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    @keyframes welcomeIn {
+      from { opacity: 0; transform: translateY(22px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .welcome-overlay h2 {
+      font-family: 'Outfit', sans-serif;
+      font-size: clamp(1.4rem, 4vw, 2rem);
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 8px;
+    }
+    .welcome-overlay p { color: var(--ink2); font-size: 14px; }
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 20px;
+      margin-bottom: 28px;
+    }
+    .chart-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 20px 12px;
+      box-shadow: var(--sh-sm);
+    }
+    .chart-card h3 {
+      font-family: 'Outfit', sans-serif;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink2);
+      margin-bottom: 12px;
+    }
+    .chart-card canvas { max-height: 220px; }
+    /* ── WhatsApp flutuante ── */
+    .wa-support {
+      position: fixed; bottom: 20px; right: 20px; z-index: 500;
+      width: 44px; height: 44px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 4px 16px rgba(0,0,0,.35);
+      transition: transform .2s, box-shadow .2s;
+    }
+    .wa-support:hover { transform: scale(1.08); box-shadow: 0 6px 22px rgba(0,0,0,.45); }
+    .wa-support svg { width: 44px; height: 44px; }
+    /* ── Footer dev ── */
+    .dev-footer {
+      text-align: center; padding: 10px 16px; font-size: 11px; color: #3D4F6E;
+      display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap;
+    }
+    .dev-footer a { color: #3D4F6E; text-decoration: none; transition: color .15s; }
+    .dev-footer a:hover { color: #7A8BAD; }
+    .dev-footer span { opacity: .4; }
+  </style>
+</head>
+<body>
+
+  <!-- Welcome overlay removido conforme solicitado -->
+
+  <!-- ========================================================
+       SIDEBAR — navegação lateral fixa
+       ======================================================== -->
+  <aside class="sidebar">
+    <div class="logo"><div class="logo-dot"></div> Despesas</div>
+    <a class="nav-item active" href="painel.html"><span class="nav-icon">◫</span> Painel</a>
+    <a class="nav-item" href="clientes.html"><span class="nav-icon">◉</span> Clientes</a>
+    <a class="nav-item" href="parametros.html"><span class="nav-icon">◇</span> Parâmetros</a>
+    <a class="nav-item" href="#" onclick="sair(); return false;" style="margin-top:auto"><span class="nav-icon">→</span> Sair</a>
+  </aside>
+
+  <!-- ========================================================
+       CONTEÚDO PRINCIPAL
+       ======================================================== -->
+  <main class="main">
+
+    <!-- ======================================================
+         BANNER DE BOAS-VINDAS
+         ====================================================== -->
+    <div class="welcome-banner">
+      <div class="welcome-badge">✦ Sistema de Gestão</div>
+      <h2 class="welcome-title">Sejam bem-vindos à<br><span class="welcome-highlight">Emerson Contabilidade</span></h2>
+      <p class="welcome-desc">Acompanhe em tempo real o status de envio dos seus clientes.</p>
+      <div class="welcome-line"></div>
+    </div>
+
+    <!-- Cabeçalho: título + seletor de período -->
+    <div class="header">
+      <div>
+        <h1 class="page-title">Painel</h1>
+        <p class="page-sub" id="data-atual"></p>
+      </div>
+
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <div class="periodo-selector">
+          <select id="sel-mes" onchange="carregar()">
+            <option value="1">Janeiro</option><option value="2">Fevereiro</option>
+            <option value="3">Março</option><option value="4">Abril</option>
+            <option value="5">Maio</option><option value="6">Junho</option>
+            <option value="7">Julho</option><option value="8">Agosto</option>
+            <option value="9">Setembro</option><option value="10">Outubro</option>
+            <option value="11">Novembro</option><option value="12">Dezembro</option>
+          </select>
+          <select id="sel-ano" onchange="carregar()">
+            <option>2024</option><option>2025</option><option>2026</option><option>2027</option>
+          </select>
+        </div>
+        <button id="btn-sair-header" onclick="sair()" title="Sair do sistema">→ Sair</button>
+      </div>
+    </div>
+
+    <!-- ======================================================
+         CARDS DE ESTATÍSTICAS
+         ====================================================== -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">Total clientes</div>
+        <div class="stat-valor accent" id="stat-total">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Enviaram</div>
+        <div class="stat-valor green" id="stat-enviados">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Pendentes</div>
+        <div class="stat-valor red" id="stat-pendentes">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Taxa envio</div>
+        <div class="stat-valor" id="stat-taxa">—</div>
+      </div>
+    </div>
+
+    <div class="charts-grid">
+      <div class="chart-card">
+        <h3>Maiores categorias no mês (todos os clientes)</h3>
+        <canvas id="chart-categorias-mes" aria-label="Gráfico de categorias"></canvas>
+      </div>
+      <div class="chart-card">
+        <h3>Total de despesas no ano (por mês)</h3>
+        <canvas id="chart-totais-ano" aria-label="Gráfico anual"></canvas>
+      </div>
+    </div>
+
+    <!-- ======================================================
+         TABELA DE STATUS
+         ====================================================== -->
+    <div class="table-card">
+      <div class="table-header">
+        <h2>Status dos clientes</h2>
+        <button class="btn-primary btn-relatorio" onclick="gerarRelatorio()">📄 Relatório geral PDF</button>
+      </div>
+      <div id="tabela-area">
+        <div class="loading">Carregando...</div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- ========================================================
+       MODAL
+       ======================================================== -->
+  <div class="modal-overlay" id="modal" onclick="fecharModal(event)">
+    <div class="modal">
+      <div class="modal-title" id="modal-titulo"></div>
+      <div class="modal-sub" id="modal-sub"></div>
+      <div id="modal-body"></div>
+      <button class="btn-fechar" onclick="document.getElementById('modal').classList.remove('open')">Fechar</button>
+    </div>
+  </div>
+
+  <!-- ========================================================
+       JAVASCRIPT
+       ======================================================== -->
+  <script src="config.js"></script>
+  <script>
+    const API = (window.API_BASE_URL || 'http://127.0.0.1:8000/api').replace(/\/$/, '');
+
+    function verificarAuth() {
+      if (!sessionStorage.getItem('admin_token')) {
+        window.location.href = 'login.html';
+      }
+    }
+
+    function sair() {
+      sessionStorage.removeItem('admin_token');
+      sessionStorage.removeItem('ec_cliente_token');
+      window.location.href = 'login.html';
+    }
+
+    const meses = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho',
+                   'Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+    let dadosClientes = [];
+    let chartBarMes = null;
+    let chartLinhaAno = null;
+
+    function escapar(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#x27;');
+    }
+
+    async function apiFetch(path, options = {}) {
+      const token = sessionStorage.getItem('admin_token');
+      const headers = { ...(options.headers || {}) };
+      if (token) headers['Authorization'] = 'Bearer ' + token;
+      if (options.body && typeof options.body === 'string' && !headers['Content-Type']) {
+        headers['Content-Type'] = 'application/json';
+      }
+      const res = await fetch(API + path, { ...options, headers });
+      if (res.status === 401) {
+        sessionStorage.removeItem('admin_token');
+        window.location.href = 'login.html';
+        throw new Error('401');
+      }
+      return res;
+    }
+
+    function mostrarBoasVindas() {
+      const k = 'ec_welcome_admin';
+      if (sessionStorage.getItem(k)) return;
+      sessionStorage.setItem(k, '1');
+      const el = document.getElementById('welcome-overlay');
+      if (!el) return;
+      el.classList.remove('done');
+      el.style.display = 'flex';
+      setTimeout(() => el.classList.add('done'), 3000);
+      el.addEventListener('click', () => el.classList.add('done'), { once: true });
+    }
+
+    async function gerarRelatorio() {
+      const mes = parseInt(document.getElementById('sel-mes').value);
+      const ano = document.getElementById('sel-ano').value;
+      const nomeMes = meses[mes - 1];
+
+      if (!dadosClientes.length) {
+        alert('Nenhum dado para gerar relatório.');
+        return;
+      }
+
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+
+      // Cabeçalho
+      doc.setFontSize(18);
+      doc.setFont('helvetica', 'bold');
+      doc.text('Emerson Contabilidade', 14, 18);
+
+      doc.setFontSize(12);
+      doc.setFont('helvetica', 'normal');
+      doc.text(`Relatório de Despesas — ${nomeMes} de ${ano}`, 14, 27);
+
+      // Linha separadora
+      doc.setDrawColor(200);
+      doc.line(14, 31, 196, 31);
+
+      // Busca detalhes de quem enviou
+      const linhas = [];
+      let totalGeral = 0;
+
+      for (const cl of dadosClientes) {
+        if (!cl.enviou) {
+          linhas.push([cl.nome, cl.atrasado ? 'Atrasado' : 'Pendente', '—', '—']);
+          continue;
+        }
+
+        try {
+          const res = await apiFetch(`/painel/cliente/${cl.cliente_id}/mes/${ano}/${mes}`);
+          const dados = await res.json();
+          totalGeral += dados.total;
+
+          linhas.push([
+            cl.nome,
+            'Enviado',
+            new Date(dados.enviado_em).toLocaleDateString('pt-BR'),
+            `R$ ${dados.total.toFixed(2).replace('.', ',')}`
+          ]);
+        } catch {
+          linhas.push([cl.nome, 'Erro', '—', '—']);
+        }
+      }
+
+      // Tabela principal
+      doc.autoTable({
+        startY: 36,
+        head: [['Cliente', 'Status', 'Enviado em', 'Total']],
+        body: linhas,
+        styles: { fontSize: 10 },
+        headStyles: { fillColor: [30, 30, 30] },
+        alternateRowStyles: { fillColor: [245, 245, 245] },
+      });
+
+      let yPos = doc.lastAutoTable.finalY + 10;
+      doc.setFontSize(12);
+      doc.setFont('helvetica', 'bold');
+      doc.text(`Total geral do mês: R$ ${totalGeral.toFixed(2).replace('.', ',')}`, 14, yPos);
+      yPos += 12;
+
+      doc.setFontSize(11);
+      doc.text('Detalhamento por cliente (categorias e valores)', 14, yPos);
+      yPos += 6;
+
+      for (const cl of dadosClientes) {
+        if (!cl.enviou) continue;
+        try {
+          const res = await apiFetch(`/painel/cliente/${cl.cliente_id}/mes/${ano}/${mes}`);
+          if (!res.ok) continue;
+          const dados = await res.json();
+          if (yPos > 240) {
+            doc.addPage();
+            yPos = 20;
+          }
+          doc.setFontSize(10);
+          doc.setFont('helvetica', 'bold');
+          doc.setTextColor(40);
+          doc.text(cl.nome, 14, yPos);
+          yPos += 5;
+          doc.autoTable({
+            startY: yPos,
+            head: [['Categoria', 'Valor']],
+            body: dados.despesas.map(d => [
+              d.categoria,
+              `R$ ${d.valor.toFixed(2).replace('.', ',')}`
+            ]),
+            styles: { fontSize: 9 },
+            margin: { left: 14, right: 14 },
+            tableWidth: 180,
+          });
+          yPos = doc.lastAutoTable.finalY + 8;
+          doc.setFont('helvetica', 'normal');
+          doc.text(
+            `Subtotal: R$ ${dados.total.toFixed(2).replace('.', ',')}`,
+            14,
+            yPos
+          );
+          yPos += 10;
+        } catch { /* ignora cliente com erro */ }
+      }
+
+      doc.setFontSize(9);
+      doc.setFont('helvetica', 'normal');
+      doc.setTextColor(150);
+      if (yPos > 270) {
+        doc.addPage();
+        yPos = 20;
+      }
+      doc.text(`Gerado em ${new Date().toLocaleDateString('pt-BR')} — Emerson Contabilidade`, 14, yPos);
+
+      doc.save(`relatorio-${nomeMes.toLowerCase()}-${ano}.pdf`);
+    }
+
+    async function init() {
+      verificarAuth();
+      const agora = new Date();
+      document.getElementById('sel-mes').value = agora.getMonth() + 1;
+      document.getElementById('sel-ano').value = agora.getFullYear();
+      document.getElementById('data-atual').textContent =
+        agora.toLocaleDateString('pt-BR', { weekday:'long', day:'numeric', month:'long', year:'numeric' });
+
+      await carregarResumo();
+      await carregar();
+      mostrarBoasVindas();
+    }
+
+    async function carregarResumo() {
+      try {
+        const res = await apiFetch('/painel/resumo');
+        const d = await res.json();
+        document.getElementById('stat-total').textContent = d.total_clientes;
+        document.getElementById('stat-enviados').textContent = d.enviados_mes_atual;
+        document.getElementById('stat-pendentes').textContent = d.pendentes_mes_atual;
+        const taxa = d.total_clientes > 0
+          ? Math.round((d.enviados_mes_atual / d.total_clientes) * 100)
+          : 0;
+        document.getElementById('stat-taxa').textContent = taxa + '%';
+      } catch { }
+    }
+
+    async function carregar() {
+      const mes = document.getElementById('sel-mes').value;
+      const ano = document.getElementById('sel-ano').value;
+      const area = document.getElementById('tabela-area');
+      area.innerHTML = '<div class="loading">Carregando...</div>';
+
+      try {
+        const res = await apiFetch(`/painel/status/${ano}/${mes}`);
+        dadosClientes = await res.json();
+
+        if (!dadosClientes.length) {
+          area.innerHTML = '<div class="empty">Nenhum cliente cadastrado ainda.</div>';
+          await atualizarGraficos();
+          return;
+        }
+
+        let html = `<table>
+          <thead><tr>
+            <th>Cliente</th>
+            <th>Status</th>
+            <th>Prazo</th>
+            <th>Ações</th>
+          </tr></thead><tbody>`;
+
+        for (const cl of dadosClientes) {
+          let badgeHtml, btnHtml;
+          if (cl.enviou) {
+            badgeHtml = `<span class="badge badge-green"><span class="dot dot-green"></span> Enviado</span>`;
+            // ── SEGURANÇA: dados da API escapados, evento via data-attribute ──
+            btnHtml = `<button class="btn-ver" data-id="${escapar(String(cl.cliente_id))}" data-nome="${escapar(cl.nome)}">Ver detalhes</button>
+              <button class="btn-pdf-cliente" data-id="${escapar(String(cl.cliente_id))}" data-nome="${escapar(cl.nome)}" ${!cl.enviou ? 'disabled' : ''} title="PDF Individual deste Cliente">📄 PDF Cliente</button>`;
+          } else if (cl.atrasado) {
+            badgeHtml = `<span class="badge badge-red"><span class="dot dot-red"></span> Atrasado</span>`;
+            btnHtml = `<button class="btn-ver" disabled>Sem dados</button>`;
+          } else {
+            badgeHtml = `<span class="badge badge-amber"><span class="dot dot-amber"></span> Pendente</span>`;
+            btnHtml = `<button class="btn-ver" disabled>Aguardando</button>`;
+          }
+
+          html += `<tr>
+            <td><strong>${escapar(cl.nome)}</strong></td>
+            <td>${badgeHtml}</td>
+            <td style="color:var(--ink2)">Dia ${escapar(String(cl.dia_prazo))}</td>
+            <td>${btnHtml}</td>
+          </tr>`;
+        }
+
+        html += '</tbody></table>';
+        area.innerHTML = html;
+
+        // ── Eventos via addEventListener (nunca inline com dados da API) ──
+        area.querySelectorAll('.btn-ver[data-id]').forEach(btn => {
+          btn.addEventListener('click', function() {
+            verDetalhe(this.dataset.id, this.dataset.nome);
+          });
+        });
+        area.querySelectorAll('.btn-pdf-cliente[data-id]').forEach(btn => {
+          btn.addEventListener('click', function() {
+            gerarPDFCliente(this.dataset.id, this.dataset.nome);
+          });
+        });
+        await atualizarGraficos();
+      } catch {
+        area.innerHTML = '<div class="empty">Erro ao carregar dados.</div>';
+      }
+    }
+
+    async function atualizarGraficos() {
+      const mes = parseInt(document.getElementById('sel-mes').value, 10);
+      const ano = parseInt(document.getElementById('sel-ano').value, 10);
+      const elBar = document.getElementById('chart-categorias-mes');
+      const elLin = document.getElementById('chart-totais-ano');
+      if (!elBar || !elLin || typeof Chart === 'undefined') return;
+
+      try {
+        const [resAgg, resSer] = await Promise.all([
+          apiFetch(`/painel/agregados/${ano}/${mes}`),
+          apiFetch(`/painel/series/${ano}`)
+        ]);
+        const agg = await resAgg.json();
+        const ser = await resSer.json();
+
+        const top = (agg || []).slice(0, 10);
+        const labelsCat = top.length ? top.map(a => a.categoria) : ['Sem dados'];
+        const valsCat = top.length ? top.map(a => a.total) : [0];
+
+        if (chartBarMes) chartBarMes.destroy();
+        chartBarMes = new Chart(elBar, {
+          type: 'bar',
+          data: {
+            labels: labelsCat,
+            datasets: [{
+              label: 'Total (R$)',
+              data: valsCat,
+              backgroundColor: 'rgba(217,32,32,0.75)',
+              borderRadius: 6
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: true,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { ticks: { color: '#7A91C4', maxRotation: 45, minRotation: 0 } },
+              y: { ticks: { color: '#7A91C4' }, beginAtZero: true }
+            }
+          }
+        });
+
+        const labelsMes = ser.map(s => meses[s.mes - 1].slice(0, 3));
+        const valsMes = ser.map(s => s.total);
+
+        if (chartLinhaAno) chartLinhaAno.destroy();
+        chartLinhaAno = new Chart(elLin, {
+          type: 'line',
+          data: {
+            labels: labelsMes,
+            datasets: [{
+              label: 'Total (R$)',
+              data: valsMes,
+              borderColor: 'rgba(31,175,73,0.95)',
+              backgroundColor: 'rgba(31,175,73,0.12)',
+              fill: true,
+              tension: 0.35
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: true,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { ticks: { color: '#7A91C4' } },
+              y: { ticks: { color: '#7A91C4' }, beginAtZero: true }
+            }
+          }
+        });
+      } catch (e) {
+        if (e.message === '401') return;
+      }
+    }
+
+    async function verDetalhe(clienteId, nome) {
+      const mes = document.getElementById('sel-mes').value;
+      const ano = document.getElementById('sel-ano').value;
+
+      try {
+        const res = await apiFetch(`/painel/cliente/${clienteId}/mes/${ano}/${mes}`);
+        const dados = await res.json();
+
+        document.getElementById('modal-titulo').textContent = nome;
+        document.getElementById('modal-sub').textContent =
+          `${meses[mes-1]} de ${ano} · Enviado em ${new Date(dados.enviado_em).toLocaleDateString('pt-BR')}`;
+
+        let html = '';
+        for (const d of dados.despesas) {
+          // ── SEGURANÇA: categoria e valor escapados ──
+          html += `<div class="modal-item">
+            <span style="color:var(--ink2)">${escapar(d.categoria)}</span>
+            <span>R$ ${escapar(d.valor.toFixed(2).replace('.', ','))}</span>
+          </div>`;
+        }
+        html += `<div class="modal-total">
+          <span>Total</span>
+          <span class="modal-total-val">R$ ${escapar(dados.total.toFixed(2).replace('.', ','))}</span>
+        </div>`;
+
+        document.getElementById('modal-body').innerHTML = html;
+        document.getElementById('modal').classList.add('open');
+      } catch {
+        alert('Erro ao carregar detalhes.');
+      }
+    }
+
+    async function gerarPDFCliente(clienteId, nomeCliente) {
+      const mes = document.getElementById('sel-mes').value;
+      const ano = document.getElementById('sel-ano').value;
+      const nomeMes = meses[mes - 1];
+
+      try {
+        const res = await apiFetch(`/painel/cliente/${clienteId}/mes/${ano}/${mes}`);
+        const dados = await res.json();
+
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF();
+
+        // Header
+        doc.setFontSize(18);
+        doc.setFont('helvetica', 'bold');
+        doc.text('Emerson Contabilidade', 14, 18);
+        doc.setFontSize(12);
+        doc.setFont('helvetica', 'normal');
+        doc.text(`Relatório Cliente — ${nomeMes} ${ano}`, 14, 27);
+        doc.text(nomeCliente, 14, 34);
+
+        doc.setDrawColor(200);
+        doc.line(14, 38, 196, 38);
+
+        // Table
+        doc.autoTable({
+          startY: 43,
+          head: [['Categoria', 'Valor']],
+          body: dados.despesas.map(d => [d.categoria, `R$ ${d.valor.toFixed(2).replace('.', ',')}`]),
+          styles: { fontSize: 10 },
+          headStyles: { fillColor: [30,30,30] },
+          alternateRowStyles: { fillColor: [245,245,245] },
+        });
+
+        const totalY = doc.lastAutoTable.finalY + 8;
+        doc.setFontSize(14);
+        doc.setFont('helvetica', 'bold');
+        doc.text(`Total: R$ ${dados.total.toFixed(2).replace('.', ',')}`, 14, totalY);
+
+        doc.setFontSize(9);
+        doc.text(`Gerado ${new Date().toLocaleDateString('pt-BR')} — ${nomeCliente}`, 14, totalY + 8);
+
+        doc.save(`pdf-${nomeCliente.replace(/\\s+/g,'-')}-${nomeMes}-${ano}.pdf`);
+      } catch {
+        alert('Erro ao gerar PDF');
+      }
+    }
+
+    function fecharModal(e) {
+      if (e.target.id === 'modal') document.getElementById('modal').classList.remove('open');
+    }
+
+    init();
+  </script>
+    <a href="https://wa.me/5575999311245?text=Suporte%20-%20Emerson%20Contabilidade" class="wa-support" target="_blank" rel="noopener" title="Suporte via WhatsApp">
+      <svg viewBox="0 0 40 40" fill="none" width="40" height="40">
+        <circle cx="20" cy="20" r="20" fill="#21ac75"/>
+        <path d="M28 12a11.36 11.36 0 0 0-8.02-3.33C13.96 8.67 9 13.64 9 19.67c0 1.95.51 3.86 1.49 5.54L9 31l5.96-1.56a11.3 11.3 0 0 0 5.02 1.18c6.04 0 10.98-4.93 11.02-11a11.4 11.4 0 0 0-3-7.62zm-8.02 16.94a9.38 9.38 0 0 1-4.79-1.31l-.34-.2-3.54.93.95-3.46-.22-.35a9.37 9.37 0 1 1 7.94 4.39zm5.14-7.02c-.28-.14-1.66-.82-1.92-.91-.26-.09-.44-.14-.63.14-.19.28-.72.91-.88 1.1-.16.18-.32.2-.6.07-.28-.14-1.18-.44-2.25-1.39-.83-.74-1.39-1.66-1.55-1.94-.16-.28-.02-.43.12-.57.13-.13.28-.32.42-.49.14-.16.19-.28.28-.46.09-.19.05-.35-.02-.49-.07-.14-.63-1.52-.86-2.08-.23-.55-.46-.47-.63-.48h-.53c-.19 0-.49.07-.74.35-.26.28-1 .98-1 2.38s1.02 2.76 1.16 2.95c.14.19 2 3.05 4.85 4.28.68.29 1.21.47 1.62.6.68.21 1.3.18 1.79.11.55-.08 1.69-.69 1.93-1.36.23-.67.23-1.24.16-1.36-.07-.11-.26-.18-.54-.32z" fill="#fff"/>
+      </svg>
+    </a>
+<footer class="dev-footer">
+  <a href="https://wa.me/5575998822817?text=Suporte%20-%20Emerson%20Contabilidade" target="_blank" rel="noopener">Dev: Alexandre</a>
+  <span>·</span>
+  <a href="https://wa.me/5575998236927?text=Suporte%20-%20Emerson%20Contabilidade" target="_blank" rel="noopener">João Mário</a>
+</footer>
+</body>
+</html>

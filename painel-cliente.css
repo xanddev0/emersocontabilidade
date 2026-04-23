@@ -1,0 +1,645 @@
+/* ============================================================
+   PAINEL-CLIENTE.CSS — Emerson Contabilidade
+   Paleta inspirada em painel.css
+   Fontes: DM Serif Display + DM Sans (já importadas no HTML)
+   ============================================================ */
+
+/* ---------- TOKENS DE COR ---------- */
+:root {
+  /* Fundos */
+  --bg:           #080F22;
+  --surface:      #0F1C3A;
+  --surface2:     #112350;
+  --surface3:     #162B5E;
+
+  /* Bordas */
+  --border:       rgba(107, 142, 255, 0.10);
+  --border2:      rgba(107, 142, 255, 0.22);
+
+  /* Texto */
+  --ink:          #E8EDF8;
+  --ink2:         #A8B4D0;
+  --ink3:         #5B6A8E;
+
+  /* Acento azul */
+  --accent:       #6B8EFF;
+  --accent-dim:   rgba(107, 142, 255, 0.10);
+  --accent-hi:    #A8BFFF;
+
+  /* Vermelho */
+  --red:          #D92020;
+  --red-hi:       #F87171;
+  --red-dim:      rgba(217, 32, 32, 0.12);
+
+  /* Verde */
+  --green:        #177A34;
+  --green-hi:     #4ADE80;
+  --green-dim:    rgba(23, 122, 52, 0.14);
+
+  /* Âmbar */
+  --amber-hi:     #FBBF24;
+  --amber-dim:    rgba(180, 83, 9, 0.14);
+
+  /* Sombras */
+  --sh-sm:        0 2px 12px rgba(0,0,0,.35);
+  --sh-md:        0 6px 28px rgba(0,0,0,.45);
+}
+
+/* ---------- RESET / BASE ---------- */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--ink2);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 14px;
+  line-height: 1.6;
+  min-height: 100vh;
+  /* Textura sutil de grade */
+  background-image:
+    linear-gradient(rgba(107,142,255,.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(107,142,255,.025) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+/* ---------- CONTAINER ---------- */
+.container {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+/* ============================================================
+   TOPO
+   ============================================================ */
+.topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 18px 28px;
+  background: rgba(8, 15, 34, 0.80);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.topo-logo {
+  font-family: 'DM Serif Display', serif;
+  font-size: 19px;
+  color: var(--ink);
+  letter-spacing: .01em;
+}
+
+.topo-logo span {
+  color: var(--accent);
+}
+
+.topo-meta {
+  font-size: 11px;
+  color: var(--ink3);
+  letter-spacing: .06em;
+  text-transform: capitalize;
+}
+
+/* ============================================================
+   HERO
+   ============================================================ */
+.hero {
+  position: relative;
+  text-align: center;
+  padding: 64px 24px 52px;
+  overflow: hidden;
+}
+
+/* Brilho central atrás do título */
+.hero::before {
+  content: '';
+  position: absolute;
+  top: 30%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 500px;
+  height: 300px;
+  background: radial-gradient(ellipse, rgba(107,142,255,.08) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.hero-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--accent-dim);
+  border: 1px solid var(--border2);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  padding: 5px 16px;
+  border-radius: 100px;
+  margin-bottom: 22px;
+}
+
+.hero-nome {
+  font-family: 'DM Serif Display', serif;
+  font-size: 42px;
+  font-weight: 400;
+  color: var(--ink);
+  line-height: 1.2;
+  letter-spacing: -.01em;
+  margin-bottom: 12px;
+}
+
+.hero-sub {
+  font-size: 14px;
+  color: var(--ink3);
+  letter-spacing: .02em;
+  margin-bottom: 24px;
+}
+
+/* Chip de prazo */
+.prazo-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  color: var(--ink2);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 7px 20px;
+  border-radius: 100px;
+  letter-spacing: .02em;
+}
+
+/* ============================================================
+   ABAS
+   ============================================================ */
+.abas-nav {
+  display: flex;
+  gap: 4px;
+  justify-content: center;
+  padding: 0 20px 0;
+  margin-bottom: 32px;
+}
+
+.aba-btn {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--ink3);
+  padding: 9px 26px;
+  border-radius: 10px;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  letter-spacing: .02em;
+  transition: all .18s;
+}
+
+.aba-btn:hover {
+  border-color: var(--border2);
+  color: var(--ink2);
+  background: var(--accent-dim);
+}
+
+.aba-btn.ativa {
+  background: var(--accent-dim);
+  border-color: var(--accent);
+  color: var(--accent-hi);
+  font-weight: 600;
+}
+
+/* Conteúdo de aba (oculto/visível) */
+.aba-conteudo { display: none; }
+.aba-conteudo.visivel { display: block; }
+
+/* ============================================================
+   STATS ROW
+   ============================================================ */
+.stats-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  margin-bottom: 28px;
+}
+
+.stat {
+  background: var(--surface);
+  background-image: linear-gradient(145deg, var(--surface2) 0%, var(--surface) 100%);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 22px 20px;
+  position: relative;
+  overflow: hidden;
+  transition: border-color .2s, transform .2s;
+}
+
+.stat:hover {
+  border-color: var(--border2);
+  transform: translateY(-2px);
+}
+
+/* Círculo decorativo */
+.stat::after {
+  content: '';
+  position: absolute;
+  bottom: -16px; right: -16px;
+  width: 64px; height: 64px;
+  border-radius: 50%;
+  background: rgba(107,142,255,.04);
+}
+
+.stat-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--ink3);
+  margin-bottom: 10px;
+}
+
+.stat-valor {
+  font-family: 'DM Serif Display', serif;
+  font-size: 32px;
+  font-weight: 400;
+  line-height: 1;
+  color: var(--ink);
+}
+
+.stat-valor.accent { color: var(--accent); }
+.stat-valor.green  { color: var(--green-hi); }
+.stat-valor.red    { color: var(--red-hi); }
+
+/* ============================================================
+   SEÇÃO (card genérico)
+   ============================================================ */
+.secao {
+  background: var(--surface);
+  background-image: linear-gradient(180deg, var(--surface2) 0%, var(--surface) 100%);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: var(--sh-sm);
+  margin-bottom: 28px;
+}
+
+.secao-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 22px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(0,0,0,.18);
+}
+
+.secao-titulo {
+  font-family: 'DM Serif Display', serif;
+  font-size: 16px;
+  font-weight: 400;
+  color: var(--ink);
+  letter-spacing: .01em;
+}
+
+/* ---------- SELETOR DE PERÍODO ---------- */
+.periodo {
+  display: flex;
+  gap: 8px;
+}
+
+.periodo select {
+  background: rgba(0,0,0,.3);
+  border: 1px solid var(--border2);
+  color: var(--ink2);
+  padding: 7px 12px;
+  border-radius: 8px;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 12px;
+  cursor: pointer;
+  outline: none;
+  appearance: none;
+  transition: border-color .15s, color .15s;
+}
+
+.periodo select:hover,
+.periodo select:focus {
+  border-color: var(--accent);
+  color: var(--ink);
+}
+
+/* ============================================================
+   STATUS BOX
+   ============================================================ */
+.status-box {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 24px 22px;
+}
+
+.status-icon {
+  font-size: 28px;
+  line-height: 1;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.status-label {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: .02em;
+  margin-bottom: 5px;
+  color: var(--ink);
+}
+
+.status-label.green { color: var(--green-hi); }
+.status-label.red   { color: var(--red-hi); }
+.status-label.amber { color: var(--amber-hi); }
+
+.status-desc {
+  font-size: 13px;
+  color: var(--ink3);
+  line-height: 1.6;
+}
+
+.status-desc strong { color: var(--ink2); font-weight: 600; }
+
+/* ============================================================
+   BADGES
+   ============================================================ */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 12px;
+  border-radius: 100px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .03em;
+}
+
+.badge-green {
+  background: var(--green-dim);
+  color: var(--green-hi);
+  border: 1px solid rgba(23,122,52,.3);
+}
+
+.badge-red {
+  background: var(--red-dim);
+  color: var(--red-hi);
+  border: 1px solid rgba(217,32,32,.3);
+}
+
+.badge-amber {
+  background: var(--amber-dim);
+  color: var(--amber-hi);
+  border: 1px solid rgba(180,83,9,.3);
+}
+
+/* ============================================================
+   HISTÓRICO — MES-ITEM (acordeão)
+   ============================================================ */
+.mes-item {
+  border-bottom: 1px solid var(--border);
+  transition: background .12s;
+}
+
+.mes-item:last-child { border-bottom: none; }
+
+.mes-item-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 22px;
+  cursor: pointer;
+  user-select: none;
+  transition: background .12s;
+}
+
+.mes-item-header:hover {
+  background: rgba(107,142,255,.04);
+}
+
+.mes-left {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.mes-num {
+  font-family: 'DM Serif Display', serif;
+  font-size: 28px;
+  color: var(--accent);
+  line-height: 1;
+  min-width: 40px;
+  opacity: .7;
+}
+
+.mes-nome {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  letter-spacing: .01em;
+}
+
+.mes-data {
+  font-size: 11px;
+  color: var(--ink3);
+  margin-top: 2px;
+  letter-spacing: .02em;
+}
+
+.mes-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.mes-total-val {
+  font-family: 'DM Serif Display', serif;
+  font-size: 18px;
+  color: var(--green-hi);
+}
+
+.mes-seta {
+  font-size: 11px;
+  color: var(--ink3);
+  transition: transform .2s;
+}
+
+.mes-item.aberto .mes-seta {
+  transform: rotate(180deg);
+}
+
+/* Detalhe expandido */
+.mes-detalhe {
+  display: none;
+  padding: 0 22px 20px;
+  border-top: 1px solid var(--border);
+  background: rgba(0,0,0,.12);
+}
+
+.mes-item.aberto .mes-detalhe { display: block; }
+
+.detalhe-linha {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+}
+
+.detalhe-linha:last-of-type { border-bottom: none; }
+
+.detalhe-linha .cat { color: var(--ink2); }
+.detalhe-linha .val { color: var(--ink); font-weight: 600; font-family: 'DM Serif Display', serif; font-size: 15px; }
+
+/* Botão PDF dentro do detalhe */
+.detalhe-btn-pdf {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 14px;
+  background: rgba(0,0,0,.3);
+  border: 1px solid var(--border2);
+  color: var(--ink2);
+  padding: 8px 16px;
+  border-radius: 8px;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  letter-spacing: .01em;
+  transition: all .15s;
+}
+
+.detalhe-btn-pdf:hover {
+  border-color: var(--red);
+  color: var(--red-hi);
+  background: var(--red-dim);
+}
+
+/* ============================================================
+   BOTÃO PDF GERAL
+   ============================================================ */
+.btn-pdf-mes {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(0,0,0,.3);
+  border: 1px solid var(--border2);
+  color: var(--ink2);
+  padding: 8px 18px;
+  border-radius: 8px;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  letter-spacing: .01em;
+  transition: all .15s;
+}
+
+.btn-pdf-mes:hover {
+  border-color: var(--red);
+  color: var(--red-hi);
+  background: var(--red-dim);
+}
+
+/* ============================================================
+   ERRO GLOBAL
+   ============================================================ */
+.erro-global {
+  text-align: center;
+  padding: 80px 20px;
+}
+
+.erro-global .icon { font-size: 48px; margin-bottom: 20px; }
+
+.erro-global h2 {
+  font-family: 'DM Serif Display', serif;
+  font-size: 24px;
+  color: var(--ink);
+  margin-bottom: 10px;
+}
+
+.erro-global p {
+  font-size: 14px;
+  color: var(--ink3);
+  line-height: 1.7;
+}
+
+/* ============================================================
+   ESTADOS VAZIOS / LOADING
+   ============================================================ */
+.loading,
+.empty {
+  text-align: center;
+  padding: 48px 20px;
+  color: var(--ink3);
+  font-size: 13px;
+  letter-spacing: .03em;
+}
+
+.empty .big { font-size: 36px; margin-bottom: 10px; }
+
+/* ============================================================
+   TOAST
+   ============================================================ */
+.toast {
+  position: fixed;
+  bottom: 28px;
+  left: 50%;
+  transform: translateX(-50%) translateY(16px);
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 500;
+  padding: 11px 22px;
+  border-radius: 100px;
+  box-shadow: var(--sh-md);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .25s, transform .25s;
+  letter-spacing: .02em;
+  white-space: nowrap;
+  z-index: 999;
+}
+
+.toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+@media (max-width: 640px) {
+  .stats-row {
+    grid-template-columns: 1fr;
+  }
+
+  .hero-nome {
+    font-size: 30px;
+  }
+
+  .topo {
+    flex-direction: column;
+    gap: 4px;
+    text-align: center;
+    padding: 14px 20px;
+  }
+
+  .mes-right {
+    gap: 8px;
+  }
+
+  .mes-total-val {
+    font-size: 15px;
+  }
+}

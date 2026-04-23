@@ -1,0 +1,372 @@
+/* ============================================================
+   LOGIN.CSS — Emerson Contabilidade
+   ============================================================ */
+
+:root {
+  --bg:         #07101F;
+  --surface:    #0C1830;
+  --surface2:   #0F1E38;
+  --border:     rgba(255,255,255,.06);
+  --border2:    rgba(255,255,255,.11);
+  --ink:        #EDF1FA;
+  --ink2:       #8B9BBF;
+  --ink3:       #465270;
+  --accent:     #6B8EFF;
+  --accent-dim: rgba(107,142,255,.08);
+  --accent-hi:  #A8BFFF;
+  --red-hi:     #F87171;
+  --green-hi:   #4ADE80;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  font-family: 'DM Sans', sans-serif;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  top: -120px; left: 50%;
+  transform: translateX(-50%);
+  width: 480px; height: 340px;
+  background: radial-gradient(ellipse at 50% 0%, rgba(107,142,255,.09) 0%, transparent 68%);
+  pointer-events: none;
+}
+
+/* ---------- CARD ---------- */
+.card {
+  width: 100%;
+  max-width: 400px;
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 16px;
+  overflow: hidden;
+  position: relative;
+}
+
+.card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 24px; right: 24px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(107,142,255,.5) 40%, rgba(217,48,48,.4) 70%, transparent);
+}
+
+/* ---------- CABEÇALHO ---------- */
+.card-head {
+  padding: 38px 32px 26px;
+  text-align: center;
+  border-bottom: 1px solid var(--border);
+}
+
+.logo-mark {
+  width: 44px; height: 44px;
+  border-radius: 10px;
+  border: 1px solid var(--border2);
+  background: var(--surface2);
+  display: flex; align-items: center; justify-content: center;
+  margin: 0 auto 18px;
+  font-family: 'DM Serif Display', serif;
+  font-size: 17px;
+  color: var(--accent);
+  letter-spacing: -.02em;
+}
+
+.logo {
+  font-family: 'DM Serif Display', serif;
+  font-size: 20px;
+  color: var(--ink);
+  letter-spacing: .01em;
+  margin-bottom: 5px;
+}
+
+.logo span { color: var(--accent); }
+
+.logo-sub {
+  font-size: 10.5px;
+  color: var(--ink3);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+/* ---------- SELETOR DE PERFIL ---------- */
+.perfil-toggle {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 22px 24px 0;
+}
+
+.perfil-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 14px;
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  cursor: pointer;
+  transition: border-color .16s, background .16s;
+}
+
+.perfil-btn:hover {
+  border-color: var(--border2);
+  background: rgba(255,255,255,.03);
+}
+
+.perfil-btn.ativo {
+  border-color: rgba(107,142,255,.35);
+  background: var(--accent-dim);
+}
+
+.perfil-icon {
+  width: 30px; height: 30px;
+  flex-shrink: 0;
+  border-radius: 7px;
+  background: rgba(255,255,255,.04);
+  border: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: center;
+  transition: border-color .16s, background .16s;
+}
+
+.perfil-icon svg { width: 14px; height: 14px; }
+
+.perfil-btn.ativo .perfil-icon {
+  border-color: rgba(107,142,255,.3);
+  background: rgba(107,142,255,.1);
+}
+
+.perfil-label {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--ink2);
+  line-height: 1.3;
+  text-align: left;
+  transition: color .16s;
+}
+
+.perfil-btn.ativo .perfil-label { color: var(--accent-hi); }
+
+/* ---------- CORPO ---------- */
+.card-body {
+  padding: 22px 24px 30px;
+}
+
+.form-group { margin-bottom: 14px; }
+
+label {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--ink3);
+  margin-bottom: 6px;
+}
+
+.input-wrap { position: relative; }
+
+.input-wrap > svg {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  opacity: .35;
+  pointer-events: none;
+}
+
+input[type="email"],
+input[type="password"],
+input[type="text"] {
+  width: 100%;
+  background: rgba(0,0,0,.22);
+  border: 1px solid var(--border2);
+  border-radius: 8px;
+  color: var(--ink);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 13.5px;
+  padding: 10px 12px 10px 36px;
+  outline: none;
+  transition: border-color .14s, box-shadow .14s;
+}
+
+input::placeholder { color: var(--ink3); font-size: 13px; }
+
+input:focus {
+  border-color: rgba(107,142,255,.4);
+  box-shadow: 0 0 0 3px rgba(107,142,255,.09);
+}
+
+input.erro {
+  border-color: rgba(201,48,48,.5);
+  box-shadow: 0 0 0 3px rgba(201,48,48,.08);
+}
+
+/* ---------- BOTÃO OLHO ---------- */
+.btn-eye {
+  position: absolute;
+  right: 0; top: 0; bottom: 0;
+  width: 38px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  color: var(--ink3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: color .14s;
+}
+
+.btn-eye:hover { color: var(--ink2); }
+.btn-eye svg   { width: 15px; height: 15px; }
+
+#senha-input { padding-right: 40px; }
+
+/* ---------- ERRO DE CAMPO ---------- */
+.field-erro {
+  font-size: 11px;
+  color: var(--red-hi);
+  margin-top: 5px;
+  display: none;
+  align-items: center;
+  gap: 4px;
+}
+.field-erro.visivel { display: flex; }
+
+/* ---------- ESQUECI A SENHA ---------- */
+.forgot {
+  text-align: right;
+  margin-top: -8px;
+  margin-bottom: 20px;
+}
+
+.forgot a {
+  font-size: 12px;
+  color: var(--ink3);
+  text-decoration: none;
+  transition: color .15s;
+}
+
+.forgot a:hover { color: var(--accent); }
+
+/* ---------- ALERTA GERAL ---------- */
+.alerta {
+  display: none;
+  align-items: flex-start;
+  gap: 9px;
+  background: rgba(201,48,48,.07);
+  border: 1px solid rgba(201,48,48,.22);
+  border-radius: 7px;
+  padding: 10px 12px;
+  margin-bottom: 14px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--red-hi);
+}
+.alerta.visivel    { display: flex; }
+.alerta-sucesso    {
+  background:   rgba(74,222,128,.07);
+  border-color: rgba(74,222,128,.22);
+  color: var(--green-hi);
+}
+
+/* ---------- BOTÃO PRINCIPAL ---------- */
+.btn-login {
+  width: 100%;
+  padding: 11px;
+  background: var(--accent);
+  border: none;
+  border-radius: 8px;
+  color: #fff;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  letter-spacing: .02em;
+  transition: background .14s, transform .1s;
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-login:hover    { background: #7B9EFF; }
+.btn-login:active   { transform: scale(.99); }
+.btn-login:disabled { opacity: .4; cursor: not-allowed; }
+
+.btn-login .spinner {
+  display: none;
+  width: 15px; height: 15px;
+  border: 2px solid rgba(255,255,255,.3);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin .55s linear infinite;
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.btn-login.loading .spinner { display: block; }
+
+@keyframes spin { to { transform: translateY(-50%) rotate(360deg); } }
+
+/* ---------- SEGURANÇA ---------- */
+.seguranca {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  margin-top: 16px;
+  font-size: 10.5px;
+  color: var(--ink3);
+  letter-spacing: .04em;
+}
+
+/* ---------- RODAPÉ ---------- */
+.card-foot {
+  padding: 12px 24px;
+  border-top: 1px solid var(--border);
+  text-align: center;
+}
+
+.card-foot p {
+  font-size: 11px;
+  color: var(--ink3);
+}
+
+/* ---------- TENTATIVAS ---------- */
+.tentativas {
+  display: none;
+  font-size: 11px;
+  color: var(--red-hi);
+  text-align: center;
+  margin-bottom: 12px;
+}
+.tentativas.visivel { display: block; }
+
+/* ---------- BLOQUEIO ---------- */
+.bloqueio-timer {
+  display: none;
+  text-align: center;
+  padding: 14px;
+  background: rgba(201,48,48,.07);
+  border: 1px solid rgba(201,48,48,.18);
+  border-radius: 8px;
+  margin-bottom: 14px;
+  font-size: 12.5px;
+  color: var(--red-hi);
+}
+.bloqueio-timer.visivel { display: block; }
+.bloqueio-timer strong {
+  font-family: 'DM Serif Display', serif;
+  font-size: 22px;
+  display: block;
+  margin-top: 4px;
+}

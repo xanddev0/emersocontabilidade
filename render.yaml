@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: emerson-despesas
+    env: docker
+    envVars:
+      - key: ADMIN_FORCE_RESET
+        value: "false"
+    autoDeploy: true
+
